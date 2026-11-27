@@ -67,91 +67,6 @@ const RANGOS_FALLBACK = [
   }
 ];
 
-const NIVELES_FALLBACK = [
-  {
-    nivel: 1,
-    animal: 'Cangrejo',
-    icono: '🦀',
-    bloqueado: false,
-    completadas: 0,
-    total: 10,
-    misiones: [
-      { id: 1, codigo: 'N1-01', titulo: 'Primer Vistazo', instrucciones: 'Visita tu perfil por primera vez para conocer tus estadísticas.', meta: 1, xp: 30, nivel_requerido: 1, progreso: 0, completada: false },
-      { id: 2, codigo: 'N1-02', titulo: 'Mi Cara', instrucciones: 'Elige y personaliza tu avatar en tu perfil.', meta: 1, xp: 40, nivel_requerido: 1, progreso: 0, completada: false },
-      { id: 3, codigo: 'N1-03', titulo: 'Explorador Inicial', instrucciones: 'Abre y revisa el detalle de 3 lugares distintos en el mapa.', meta: 3, xp: 60, nivel_requerido: 1, progreso: 0, completada: false },
-      { id: 4, codigo: 'N1-04', titulo: 'Corazón Local', instrucciones: 'Agrega tu primer comercio o sitio de interés a favoritos.', meta: 1, xp: 30, nivel_requerido: 1, progreso: 0, completada: false },
-      { id: 5, codigo: 'N1-05', titulo: 'Busca y Encuentra', instrucciones: 'Realiza tu primera búsqueda en el panel del mapa interactivo.', meta: 1, xp: 20, nivel_requerido: 1, progreso: 0, completada: false },
-      { id: 6, codigo: 'N1-06', titulo: 'Categorías', instrucciones: 'Filtra los lugares por cualquier categoría en el mapa.', meta: 1, xp: 20, nivel_requerido: 1, progreso: 0, completada: false },
-      { id: 7, codigo: 'N1-07', titulo: 'Rumbo Fijo', instrucciones: 'Consulta las rutas y horarios de autobús del puerto.', meta: 1, xp: 40, nivel_requerido: 1, progreso: 0, completada: false },
-      { id: 8, codigo: 'N1-08', titulo: 'Postal del Faro', instrucciones: 'Toma y adjunta una fotografía del Faro de Puntarenas o de la punta.', tipo: 'FOTO', requiereFoto: true, meta: 1, xp: 70, nivel_requerido: 1, progreso: 0, completada: false },
-      { id: 9, codigo: 'N1-09', titulo: 'QR de la Capitanía', instrucciones: 'Escanea el código QR de información turística en la Antigua Capitanía / Muelle Grande.', tipo: 'QR', requiereQR: true, meta: 1, xp: 80, nivel_requerido: 1, progreso: 0, completada: false },
-      { id: 10, codigo: 'N1-10', titulo: 'Selfie en las Letras', instrucciones: 'Captura una foto de recuerdo junto al rótulo icónico de PUNTARENAS en el Paseo.', tipo: 'FOTO', requiereFoto: true, meta: 1, xp: 60, nivel_requerido: 1, progreso: 0, completada: false }
-    ]
-  },
-  {
-    nivel: 2,
-    animal: 'Lapa',
-    icono: '🦜',
-    bloqueado: true,
-    completadas: 0,
-    total: 7,
-    misiones: [
-      { id: 11, codigo: 'N2-01', titulo: 'Coleccionista', instrucciones: 'Explora y abre el detalle de 10 lugares distintos.', meta: 10, xp: 60, nivel_requerido: 2, progreso: 0, completada: false, bloqueada: true },
-      { id: 12, codigo: 'N2-02', titulo: 'Lista de Favoritos', instrucciones: 'Guarda 5 comercios o puntos de interés en tus favoritos.', meta: 5, xp: 50, nivel_requerido: 2, progreso: 0, completada: false, bloqueada: true },
-      { id: 13, codigo: 'N2-03', titulo: 'Rutas Maestro', instrucciones: 'Abre el mapa de recorrido de 3 rutas de autobuses.', meta: 3, xp: 60, nivel_requerido: 2, progreso: 0, completada: false, bloqueada: true },
-      { id: 14, codigo: 'N2-04', titulo: 'Noticias del Puerto', instrucciones: 'Lee 5 artículos o comunicados en la sección de noticias.', meta: 5, xp: 50, nivel_requerido: 2, progreso: 0, completada: false, bloqueada: true },
-      { id: 15, codigo: 'N2-05', titulo: 'Categorías Pro', instrucciones: 'Explora filtrando por 5 categorías diferentes en el mapa.', meta: 5, xp: 50, nivel_requerido: 2, progreso: 0, completada: false, bloqueada: true },
-      { id: 16, codigo: 'N2-06', titulo: 'QR Boletería de Ferry', instrucciones: 'Escanea el código QR informativo en la terminal del ferry.', tipo: 'QR', requiereQR: true, meta: 1, xp: 80, nivel_requerido: 2, progreso: 0, completada: false, bloqueada: true },
-      { id: 17, codigo: 'N2-07', titulo: 'Foto del Sunset Porteño', instrucciones: 'Captura una foto del atardecer sobre el Paseo de los Turistas.', tipo: 'FOTO', requiereFoto: true, meta: 1, xp: 90, nivel_requerido: 2, progreso: 0, completada: false, bloqueada: true }
-    ]
-  },
-  {
-    nivel: 3,
-    animal: 'Iguana',
-    icono: '🦎',
-    bloqueado: true,
-    completadas: 0,
-    total: 5,
-    misiones: [
-      { id: 21, codigo: 'N3-01', titulo: 'Gran Explorador', instrucciones: 'Inspecciona a fondo abriendo 25 lugares distintos de Puntarenas.', meta: 25, xp: 100, nivel_requerido: 3, progreso: 0, completada: false, bloqueada: true },
-      { id: 22, codigo: 'N3-02', titulo: 'Colección Completa', instrucciones: 'Arma tu guía definitiva guardando 15 favoritos.', meta: 15, xp: 80, nivel_requerido: 3, progreso: 0, completada: false, bloqueada: true },
-      { id: 23, codigo: 'N3-03', titulo: 'Racha Semanal', instrucciones: 'Haz check-in o mantén actividad continua durante 7 días seguidos.', meta: 7, xp: 150, nivel_requerido: 3, progreso: 0, completada: false, bloqueada: true },
-      { id: 24, codigo: 'N3-04', titulo: 'QR Estación de Buses', instrucciones: 'Escanea el código QR de horarios en la terminal de buses.', tipo: 'QR', requiereQR: true, meta: 1, xp: 100, nivel_requerido: 3, progreso: 0, completada: false, bloqueada: true },
-      { id: 25, codigo: 'N3-05', titulo: 'Foto Churchill Tradicional', instrucciones: 'Captura y sube una foto de tu Churchill en los kioscos del puerto.', tipo: 'FOTO', requiereFoto: true, meta: 1, xp: 90, nivel_requerido: 3, progreso: 0, completada: false, bloqueada: true }
-    ]
-  },
-  {
-    nivel: 4,
-    animal: 'Zanate',
-    icono: '🦅',
-    bloqueado: true,
-    completadas: 0,
-    total: 5,
-    misiones: [
-      { id: 31, codigo: 'N4-01', titulo: 'Vuelo de Zanate', instrucciones: 'Consulta rutas de autobús en 15 ocasiones.', meta: 15, xp: 90, nivel_requerido: 4, progreso: 0, completada: false, bloqueada: true },
-      { id: 32, codigo: 'N4-02', titulo: 'Guardián del Faro', instrucciones: 'Realiza check-in presencial en 10 comercios o atractivos.', meta: 10, xp: 120, nivel_requerido: 4, progreso: 0, completada: false, bloqueada: true },
-      { id: 33, codigo: 'N4-03', titulo: 'Travesía del Estero', instrucciones: 'Consulta los horarios y salidas de ferry 10 veces.', meta: 10, xp: 90, nivel_requerido: 4, progreso: 0, completada: false, bloqueada: true },
-      { id: 34, codigo: 'N4-04', titulo: 'QR Kiosco de Turismo', instrucciones: 'Escanea el código QR del punto de información turística.', tipo: 'QR', requiereQR: true, meta: 1, xp: 110, nivel_requerido: 4, progreso: 0, completada: false, bloqueada: true },
-      { id: 35, codigo: 'N4-05', titulo: 'Foto Mirador del Estero', instrucciones: 'Captura una fotografía de la vista panorámica del estero.', tipo: 'FOTO', requiereFoto: true, meta: 1, xp: 120, nivel_requerido: 4, progreso: 0, completada: false, bloqueada: true }
-    ]
-  },
-  {
-    nivel: 5,
-    animal: 'Cocodrilo',
-    icono: '🐊',
-    bloqueado: true,
-    completadas: 0,
-    total: 5,
-    misiones: [
-      { id: 41, codigo: 'N5-01', titulo: 'Rey del Estero', instrucciones: 'Completa 20 check-ins presenciales en comercios de la ciudad.', meta: 20, xp: 200, nivel_requerido: 5, progreso: 0, completada: false, bloqueada: true },
-      { id: 42, codigo: 'N5-02', titulo: 'Embajador Legendario', instrucciones: 'Acumula 20 sitios favoritos en tu colección personal.', meta: 20, xp: 150, nivel_requerido: 5, progreso: 0, completada: false, bloqueada: true },
-      { id: 43, codigo: 'N5-03', titulo: 'Capitán del Golfo', instrucciones: 'Inspecciona en el mapa el trayecto de 15 rutas de bus.', meta: 15, xp: 120, nivel_requerido: 5, progreso: 0, completada: false, bloqueada: true },
-      { id: 44, codigo: 'N5-04', titulo: 'QR Placa Histórica', instrucciones: 'Escanea el código QR de la placa conmemorativa del muelle.', tipo: 'QR', requiereQR: true, meta: 1, xp: 150, nivel_requerido: 5, progreso: 0, completada: false, bloqueada: true },
-      { id: 45, codigo: 'N5-05', titulo: 'Foto Panorámica del Puerto', instrucciones: 'Toma una foto panorámica de toda la península porteña.', tipo: 'FOTO', requiereFoto: true, meta: 1, xp: 200, nivel_requerido: 5, progreso: 0, completada: false, bloqueada: true }
-    ]
-  }
-];
-
 async function guardarAvatar(tipo, valor, usuarioId) {
   try {
     const response = await axiosPrivate.put('/perfil/avatar', { tipo, valor, usuarioId });
@@ -271,18 +186,11 @@ function PaginaPerfil() {
           axiosPrivate.get(`/mision/visitados/${pid}`),
         ]);
 
-      if (resMisiones.status === 'fulfilled') {
-        const dataM = resMisiones.value.data;
-        if (dataM?.niveles && dataM.niveles.length > 0) {
-          setNivelesMisiones(dataM.niveles);
-        } else if (Array.isArray(dataM) && dataM.length > 0) {
-          setMisiones(dataM);
-          setNivelesMisiones(null);
-        } else {
-          setNivelesMisiones(NIVELES_FALLBACK);
-        }
-      } else {
-        setNivelesMisiones(NIVELES_FALLBACK);
+      const catalogo = resMisiones.value?.data;
+      setNivelesMisiones(Array.isArray(catalogo?.niveles) ? catalogo.niveles : null);
+      setMisiones(Array.isArray(catalogo) ? catalogo : []);
+      if (!Array.isArray(catalogo) && !Array.isArray(catalogo?.niveles)) {
+        setErrorMisiones(mensajeError(resMisiones.reason));
       }
 
       if (resRangos.status === 'fulfilled' && (resRangos.value.data || []).length > 0) {
@@ -295,8 +203,6 @@ function PaginaPerfil() {
       if (resHistorial.status === 'fulfilled')      setHistorial(resHistorial.value.data || []);
       if (resVisitados.status === 'fulfilled')      setSitiosVisitados(resVisitados.value.data || []);
 
-      // Si usamos fallback local de misiones, no mostrar banner de error alarmante
-      setErrorMisiones(null);
 
     } catch (err) {
       setErrorMisiones(mensajeError(err));
@@ -484,13 +390,13 @@ function PaginaPerfil() {
           )}
 
           {/* ── Lista de misiones ── */}
-          {!cargandoMisiones && (
+          {!cargandoMisiones && !errorMisiones && (
             <MissionList
               misiones={misiones}
               perfilMisiones={perfilMisiones}
               tabActiva={tabActiva}
               niveles={nivelesMisiones}
-              nivelActual={rangoActual?.id || rangoActual?.nivel || (Math.floor(xpActual / XP_SIGUIENTE_NIVEL) + 1)}
+              nivelActual={Math.floor(xpActual / XP_SIGUIENTE_NIVEL) + 1}
             />
           )}
         </main>
