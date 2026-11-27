@@ -1,3 +1,4 @@
+import { jwtDecode } from 'jwt-decode';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
@@ -197,6 +198,7 @@ function PaginaPerfil() {
 
   const [reintento, setReintento] = useState(0);
 
+  const [intentoPerfil, setIntentoPerfil] = useState(0);
   const [session, setSession] = useState(null);
   const [userId, setUserId] = useState(null);
   const [perfilId, setPerfilId] = useState(null);
@@ -213,79 +215,33 @@ function PaginaPerfil() {
         }
 
         const localToken = localStorage.getItem('token');
-        const localUserId = localStorage.getItem('usuarioId');
-
-        let resolvedUserId = null;
-
-        // 1. Priorizamos el ID numérico del backend guardado en localStorage
-        if (localUserId) {
-          resolvedUserId = !isNaN(Number(localUserId)) ? Number(localUserId) : localUserId;
-        }
-
-        // 2. Si no, extraemos el ID de los claims del token JWT del backend
-        if (!resolvedUserId && localToken && localToken !== 'undefined' && localToken !== 'null') {
-          try {
-            const payload = JSON.parse(atob(localToken.split('.')[1]));
-            const possibleId = payload.id ?? payload.usuarioId ?? payload.userId ?? payload.idUsuario;
-            if (possibleId !== undefined && possibleId !== null) {
-              resolvedUserId = !isNaN(Number(possibleId)) ? Number(possibleId) : possibleId;
-            } else if (payload.sub) {
-              resolvedUserId = !isNaN(Number(payload.sub)) ? Number(payload.sub) : payload.sub;
-            }
-          } catch (e) {
-            console.error('Error decodificando token local', e);
-          }
-        }
-
-        // 3. Fallback a Supabase si no hay token del backend
-        if (!resolvedUserId && s?.user?.id) {
-          resolvedUserId = s.user.id;
-        }
-
-        // Si NO hay token ni sesión de Supabase, solo en ese caso redirigir a login
         if (!localToken && !s) {
           navigate('/login');
           return;
         }
 
-        // Si hay token pero resolvedUserId no vino explícito, usar identificador seguro
-        if (!resolvedUserId) {
-          resolvedUserId = 'demo-user-123';
-        }
+        const resolvedUserId = localToken ? jwtDecode(localToken).sub : s.user.id;
+        if (!resolvedUserId) throw new Error('No se pudo identificar la cuenta.');
 
         setUserId(resolvedUserId);
 
         // Cargar datos del perfil
-        try {
-          const resPerfil = await axiosPrivate.get(`/perfil/usuario/${resolvedUserId}`);
-          const datosPerfil = resPerfil.data;
-          setPerfil(datosPerfil);
-          setPerfilId(datosPerfil.id);
+        const resPerfil = await axiosPrivate.get(`/perfil/usuario/${resolvedUserId}`);
+        const datosPerfil = resPerfil.data;
+        setPerfil(datosPerfil);
+        setPerfilId(datosPerfil.id);
 
-          if (datosPerfil.avatarTipo && datosPerfil.avatarValor) {
-            if (datosPerfil.avatarTipo === 'emoji') {
-              const emojiId = parseInt(datosPerfil.avatarValor, 10);
-              if (!isNaN(emojiId)) {
-                setAvatarTipo('prediseñado');
-                setAvatarSeleccionado(emojiId);
-              }
-            } else if (datosPerfil.avatarTipo === 'imagen') {
-              setAvatarTipo('subido');
-              setAvatarImagen(datosPerfil.avatarValor);
+        if (datosPerfil.avatarTipo && datosPerfil.avatarValor) {
+          if (datosPerfil.avatarTipo === 'emoji') {
+            const emojiId = parseInt(datosPerfil.avatarValor, 10);
+            if (!isNaN(emojiId)) {
+              setAvatarTipo('prediseñado');
+              setAvatarSeleccionado(emojiId);
             }
+          } else if (datosPerfil.avatarTipo === 'imagen') {
+            setAvatarTipo('subido');
+            setAvatarImagen(datosPerfil.avatarValor);
           }
-        } catch (perfilErr) {
-          // Si no existe o estamos en modo pruebas sin backend, usamos el perfil local de Kendall CR
-          setPerfil({
-            id: 1,
-            nombreUsuario: 'Kendall CR',
-            nombre: 'Kendall CR',
-            puntosTotales: 0,
-            experienciaXp: 0,
-            avatarTipo: 'emoji',
-            avatarValor: '6'
-          });
-          setPerfilId(1);
         }
 
       } catch (err) {
@@ -297,7 +253,7 @@ function PaginaPerfil() {
     }
 
     cargarPerfil();
-  }, [navigate]);
+  }, [navigate, intentoPerfil]);
 
   // ── Carga de misiones — separada del perfil para poder reintentar ──
   const cargarMisiones = useCallback(async (pid) => {
@@ -437,7 +393,7 @@ function PaginaPerfil() {
         {error}
       </p>
       <button
-        onClick={() => setReintento(r => r + 1)}
+        onClick={() => setIntentoPerfil(r => r + 1)}
         style={{ background: 'linear-gradient(to right,#FF9B6A,#E85D04)', color: '#fff', border: 'none', padding: '0.7rem 2rem', borderRadius: '12px', fontWeight: 700, cursor: 'pointer', fontSize: '0.95rem' }}
       >
         🔄 Reintentar

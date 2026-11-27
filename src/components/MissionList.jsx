@@ -129,8 +129,6 @@ function MissionList({ misiones = [], perfilMisiones = [], tabActiva = 'todas', 
                         : Math.min(100, Math.round((progreso / meta) * 100));
 
                     const contador = completada ? `${meta}/${meta}` : `${progreso}/${meta}`;
-                    const nivelReq = mision.nivel_requerido || mision.nivelGrupo || 1;
-                    const infoAnimal = ANIMALES_POR_NIVEL[nivelReq];
 
                     // Detección de requerimientos especiales para badges visuales
                     const requiereFoto = Boolean(
