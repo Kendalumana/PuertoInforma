@@ -30,7 +30,7 @@ function Navbar({ onOpenAbout }) {
                     </button>
                 )}
                 <Link to="/" style={{ textDecoration: 'none' }}>
-                    <h1 className="navbar-logo-text"><span className="logo-brand">Puerto</span> <span className="logo-sub">Informa</span></h1>
+                    <h1 className="navbar-logo-text"><span className="logo-brand">Meaple</span></h1>
                 </Link>
 
                 <nav className="navbar-links">

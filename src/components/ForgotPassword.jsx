@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Send } from 'lucide-react';
 import axios from '../api/axios';
-import logoIcon from '../Resources/logoFinal.ico';
 import '../styles/Login.css';
 
 function ForgotPassword() {
@@ -35,7 +34,7 @@ function ForgotPassword() {
         <div className="login-page">
             <div className="login-card">
                 <div className="login-logo">
-                    <img src={logoIcon} alt="Puerto Informa" className="login-logo-img" />
+                    <img src="/icon-192.png" alt="Meaple" className="login-logo-img" />
                 </div>
 
                 <h1 className="login-titulo">Recuperar contraseña</h1>

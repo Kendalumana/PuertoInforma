@@ -1,5 +1,5 @@
 // ============================================================
-// Registro.jsx — PuertoInforma
+// Registro.jsx — Meaple
 // FLUJO: email + password + nombreUsuario + rol
 //        → POST /usuario/registro
 //        → guarda token → redirige a '/'
@@ -10,7 +10,6 @@ import { useNavigate } from 'react-router-dom';
 import { enviarFormulario } from '../api/enviarFormulario';
 import axios from '../api/axios';
 import { supabase } from '../lib/supabase';
-import logoIcon from '../Resources/logoFinal.ico';
 import '../styles/Login.css';
 // [MODIFICACIÓN] Importación de íconos para el formulario y decoración
 import { User, Mail, Lock, Eye, EyeOff, BadgeCent, Sailboat } from 'lucide-react';
@@ -100,7 +99,7 @@ function Registro() {
                 <div className="login-card">
 
                     <div className="login-logo">
-                        <img src={logoIcon} alt="Puerto Informa" className="login-logo-img" />
+                        <img src="/icon-192.png" alt="Meaple" className="login-logo-img" />
                     </div>
 
                     <h1 className="login-titulo">Crear cuenta</h1>
@@ -262,7 +261,7 @@ function Registro() {
                 <div className="registro-side-card">
                     <div className="registro-side-content">
                         <Sailboat size={64} className="registro-side-icon" strokeWidth={1.5} color="#E8621A" />
-                        <h2 className="registro-side-title">PUERTO</h2>
+                        <h2 className="registro-side-title">MEAPLE</h2>
                         <p className="registro-side-subtitle">LIVE THE SCENE</p>
                     </div>
                 </div>

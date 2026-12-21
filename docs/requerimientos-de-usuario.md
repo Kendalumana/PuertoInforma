@@ -1,4 +1,4 @@
-# PuertoInforma · Requerimientos de usuario
+# Meaple · Requerimientos de usuario
 
 | ID | Historia de usuario | Criterio de aceptación |
 |---|---|---|

@@ -1,6 +1,6 @@
 // OPTIONS despierta el servidor sin crear cuentas ni repetir operaciones.
 export async function enviarFormulario(client, path, data, onStatus) {
-  onStatus('Estamos conectando con PuertoInforma. Si el servidor está en reposo, puede tardar hasta 1-2 minutos. Mantené esta página abierta; tus datos todavía no se han enviado.');
+  onStatus('Estamos conectando con Meaple. Si el servidor está en reposo, puede tardar hasta 1-2 minutos. Mantené esta página abierta; tus datos todavía no se han enviado.');
   try {
     await client.options(path, { timeout: 120000 });
   } catch {

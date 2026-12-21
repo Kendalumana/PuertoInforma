@@ -3,7 +3,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { jwtDecode } from 'jwt-decode';
 import { Eye, EyeOff, KeyRound } from 'lucide-react';
 import axios from '../api/axios';
-import logoIcon from '../Resources/logoFinal.ico';
 import '../styles/Login.css';
 
 function getTokenStatus(token) {
@@ -71,7 +70,7 @@ function ResetPassword() {
         <div className="login-page">
             <div className="login-card">
                 <div className="login-logo">
-                    <img src={logoIcon} alt="Puerto Informa" className="login-logo-img" />
+                    <img src="/icon-192.png" alt="Meaple" className="login-logo-img" />
                 </div>
 
                 <h1 className="login-titulo">Nueva contraseña</h1>

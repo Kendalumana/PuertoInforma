@@ -10,8 +10,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon-192.png', 'icon-512.png'],
       manifest: {
-        name: 'PuertoInforma - Tu Directorio Local',
-        short_name: 'PuertoInforma',
+        name: 'Meaple - Tu Directorio Local',
+        short_name: 'Meaple',
         lang: 'es',
         description: 'Directorio y plataforma informativa local de Puntarenas',
         theme_color: '#E8621A',

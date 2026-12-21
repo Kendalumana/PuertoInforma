@@ -1,5 +1,5 @@
 // ============================================================
-// Login.jsx — Pantalla de inicio de sesión de PuertoInforma
+// Login.jsx — Pantalla de inicio de sesión de Meaple
 // FLUJO: email + contraseña → POST /usuario/login → guarda token
 //        en localStorage → redirige a '/'
 // ============================================================
@@ -9,7 +9,6 @@ import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { enviarFormulario } from '../api/enviarFormulario';
 import axios from '../api/axios';          // instancia base con baseURL
 import { supabase } from '../lib/supabase'; // ← agregado para Google OAuth
-import logoIcon from '../Resources/logoFinal.ico';
 import '../styles/Login.css';
 import { LogIn, Eye, EyeOff, Compass, UserCheck } from 'lucide-react';
 
@@ -105,7 +104,7 @@ function Login() {
 
                 {/* Logo arriba de la tarjeta */}
                 <div className="login-logo">
-                    <img src={logoIcon} alt="Puerto Informa" className="login-logo-img" />
+                    <img src="/icon-192.png" alt="Meaple" className="login-logo-img" />
                 </div>
 
                 {/* Título y subtítulo */}

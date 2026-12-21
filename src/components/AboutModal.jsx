@@ -9,7 +9,7 @@ function AboutModal({ onClose }) {
 
         const phoneNumber = import.meta.env.VITE_WHATSAPP_NUMBER || '50684748707';
         const message = encodeURIComponent(
-            `🏢 Hola PuertoInforma!\nMe interesa registrar mi negocio.\n\nNombre: ${nombre}\nTeléfono: ${telefono}`
+            `🏢 Hola Meaple!\nMe interesa registrar mi negocio.\n\nNombre: ${nombre}\nTeléfono: ${telefono}`
         );
         window.open(`https://wa.me/${phoneNumber}?text=${message}`, '_blank');
         onClose();
@@ -19,12 +19,12 @@ function AboutModal({ onClose }) {
         <div className="modal-overlay about-overlay" onClick={onClose} style={{ display: 'flex' }}>
             <div className="modal-content about-modal" onClick={(event) => event.stopPropagation()}>
                 <div className="modal-header">
-                    <h2 className="modal-title">📰 Acerca de PuertoInforma</h2>
+                    <h2 className="modal-title">📰 Acerca de Meaple</h2>
                     <button className="close-modal" onClick={onClose}>×</button>
                 </div>
                 <div className="modal-body">
                     <p style={{ marginBottom: '1rem' }}>
-                        PuertoInforma es un directorio interactivo de comercios, lugares culturales y servicios de Puntarenas, Costa Rica.
+                        Meaple es un directorio interactivo de comercios, lugares culturales y servicios de Puntarenas, Costa Rica.
                     </p>
                     <h3 style={{ color: 'var(--naranja)', marginBottom: '0.5rem' }}>¿Sos dueño de un negocio?</h3>
                     <p>Contactanos para aparecer en nuestra plataforma.</p>

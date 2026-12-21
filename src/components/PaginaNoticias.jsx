@@ -1,5 +1,5 @@
 // ============================================================
-// PaginaNoticias.jsx — PuertoInforma
+// PaginaNoticias.jsx — Meaple
 // B-I4: UI completa lista para conectar al backend
 // Por ahora carga noticias de ejemplo; cuando el backend
 // tenga GET /noticia, solo hay que descomentar el fetch.
