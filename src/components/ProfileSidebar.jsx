@@ -1,5 +1,12 @@
 import { ObtenerLogoRango } from './AnimalLogos';
 
+const roles = {
+    TURISTA: 'Turista',
+    LOCAL: 'Local',
+    ADMINISTRADOR: 'Administrador',
+    SOCIO_COMERCIAL: 'Socio comercial',
+};
+
 function ProfileSidebar({
     avatarError,
     avatarImage,
@@ -28,7 +35,9 @@ function ProfileSidebar({
         ?? session?.user?.user_metadata?.name
         ?? localStorage.getItem('email')?.split('@')[0]
         ?? session?.user?.email?.split('@')[0]
-        ?? 'Kendall CR';
+        ?? 'Mi perfil';
+
+    const rol = roles[perfil?.usuario?.rol];
 
     const nombreRangoBadge = rangoActual?.nombre
         ? (rangoActual.nombre.includes('(')
@@ -79,6 +88,7 @@ function ProfileSidebar({
                 </div>
 
                 <h2 className="profile-name">{nombreUsuario}</h2>
+                {rol && <p className="profile-account-role">Cuenta · {rol}</p>}
                 <div className="profile-rank-badge">
                     {nombreRangoBadge}
                 </div>

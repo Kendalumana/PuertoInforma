@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Send } from 'lucide-react';
 import axios from '../api/axios';
@@ -10,15 +10,24 @@ function ForgotPassword() {
     const [success, setSuccess] = useState('');
     const [cargando, setCargando] = useState(false);
 
+    const [espera, setEspera] = useState(0);
+    useEffect(() => {
+        if (!espera) return;
+        const timer = setTimeout(() => setEspera(espera - 1), 1000);
+        return () => clearTimeout(timer);
+    }, [espera]);
+
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (espera || cargando) return;
         setError('');
         setSuccess('');
         setCargando(true);
 
         try {
             await axios.post('/usuario/password/forgot', { email });
-            setSuccess('Si el correo existe, te enviamos un enlace para restablecer tu contraseña.');
+            setEspera(60);
+            setSuccess('Si la cuenta existe, revisá tu correo y usá el enlace más reciente. Si no llega, podés volver a solicitarlo en un minuto.');
         } catch (err) {
             if (err.response?.data?.message) {
                 setError(err.response.data.message);
@@ -74,8 +83,8 @@ function ForgotPassword() {
                         </div>
                     )}
 
-                    <button type="submit" className="login-btn" disabled={cargando}>
-                        {cargando ? 'Enviando...' : (
+                    <button type="submit" className="login-btn" disabled={cargando || espera > 0}>
+                        {cargando ? 'Enviando...' : espera ? 'Reenviar en ' + espera + ' s' : (
                             <>
                                 Enviar enlace <Send size={18} className="login-btn-icon" />
                             </>

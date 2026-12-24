@@ -5,6 +5,8 @@
 // ============================================================
 
 import { useState } from 'react';
+import { iniciarSesionCorreo } from '../api/sesionCorreo';
+import ConfirmarCorreo from './ConfirmarCorreo';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { enviarFormulario } from '../api/enviarFormulario';
 import axios from '../api/axios';          // instancia base con baseURL
@@ -13,6 +15,7 @@ import '../styles/Login.css';
 import { LogIn, Eye, EyeOff, Compass, UserCheck } from 'lucide-react';
 
 function Login() {
+    const [pendiente, setPendiente] = useState('');
     const [searchParams] = useSearchParams();
     const vieneDePerfil = searchParams.get('from') === 'perfil';
 
@@ -46,33 +49,21 @@ function Login() {
                 : (data?.token || data?.jwt || data?.accessToken || data?.access_token || data?.id_token);
 
             if (!tokenRecibido) {
-                console.error('[Login] El backend respondió pero no envió un token:', data);
                 setError('El servidor no retornó un token de sesión válido.');
                 return;
             }
 
-            // Desconectar cualquier sesión residual de Supabase para evitar conflictos de token
-            try {
-                await supabase.auth.signOut();
-            } catch { /* ignorar */ }
-
-            localStorage.setItem('token', tokenRecibido);
-            localStorage.setItem('email', email);
-            try {
-                const payload = JSON.parse(atob(tokenRecibido.split('.')[1]));
-                const numId = data?.id || data?.usuarioId || data?.userId || data?.usuario?.id || payload?.id || payload?.usuarioId || payload?.userId;
-                if (numId) {
-                    localStorage.setItem('usuarioId', String(numId));
-                }
-            } catch { /* ignorar */ }
-
-            // Redirigimos al home o al perfil según corresponda
+            await iniciarSesionCorreo(supabase.auth, tokenRecibido, data?.correo || email.trim(), data?.refreshToken);
             navigate(vieneDePerfil ? '/perfil' : '/');
 
         } catch (err) {
             // Mostramos el mensaje del backend si existe, o un mensaje genérico
             if (err.esEsperaServidor) {
                 setError(err.message);
+            } else if (err.response?.data?.code === 'email_not_confirmed') {
+                setPendiente(email.trim());
+                setPassword('');
+                setEstadoConexion('');
             } else if (err.response?.status === 401) {
                 setError('Correo o contraseña incorrectos.');
             } else if (err.response?.data?.message) {
@@ -96,6 +87,10 @@ function Login() {
         });
         if (error) setError('No se pudo iniciar sesión con Google.');
     };
+
+    if (pendiente) {
+        return <ConfirmarCorreo email={pendiente} volver={() => setPendiente('')} />;
+    }
 
     return (
         // Contenedor que centra la tarjeta en la pantalla

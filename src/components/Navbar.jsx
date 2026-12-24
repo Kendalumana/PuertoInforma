@@ -1,3 +1,4 @@
+import { limpiarSesion } from '../api/sesionCorreo';
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { MoreVertical, ArrowLeft } from 'lucide-react';
@@ -11,9 +12,9 @@ function Navbar({ onOpenAbout }) {
     const estaAutenticado = Boolean(localStorage.getItem('token'));
 
     const handleLogout = async () => {
-        try { await supabase.auth.signOut(); } catch { /* ignorar */ }
-        localStorage.removeItem('token');
-        navigate('/login');
+        limpiarSesion();
+        try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* sesión local eliminada */ }
+        navigate('/login', { replace: true });
     };
 
     return (

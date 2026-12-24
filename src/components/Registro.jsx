@@ -6,6 +6,8 @@
 // ============================================================
 
 import { useState } from 'react';
+import { iniciarSesionCorreo } from '../api/sesionCorreo';
+import ConfirmarCorreo from './ConfirmarCorreo';
 import { useNavigate } from 'react-router-dom';
 import { enviarFormulario } from '../api/enviarFormulario';
 import axios from '../api/axios';
@@ -15,6 +17,7 @@ import '../styles/Login.css';
 import { User, Mail, Lock, Eye, EyeOff, BadgeCent, Sailboat } from 'lucide-react';
 
 function Registro() {
+    const [pendiente, setPendiente] = useState('');
 
     const [email,         setEmail        ] = useState('');
     const [password,      setPassword     ] = useState('');
@@ -57,23 +60,21 @@ function Registro() {
             }, setEstadoConexion);
 
             const data = response.data;
+            if (response.status === 202 && data?.code === 'email_not_confirmed') {
+                setPassword('');
+                setConfirmar('');
+                setPendiente(email.trim());
+                return;
+            }
             const tokenRecibido = typeof data === 'string'
                 ? data.trim()
                 : (data?.token || data?.jwt || data?.accessToken || data?.access_token || data?.id_token);
 
-            if (tokenRecibido) {
-                try {
-                    await supabase.auth.signOut();
-                } catch { /* ignorar */ }
-                localStorage.setItem('token', tokenRecibido);
-                try {
-                    const payload = JSON.parse(atob(tokenRecibido.split('.')[1]));
-                    const numId = data?.id || data?.usuarioId || data?.userId || data?.usuario?.id || payload?.id || payload?.usuarioId || payload?.userId;
-                    if (numId) {
-                        localStorage.setItem('usuarioId', String(numId));
-                    }
-                } catch { /* ignorar */ }
+            if (!tokenRecibido) {
+                setError('No recibimos una sesión. Probá iniciar sesión con tu correo.');
+                return;
             }
+            await iniciarSesionCorreo(supabase.auth, tokenRecibido, data?.correo || email.trim(), data?.refreshToken);
             navigate('/');
 
         } catch (err) {
@@ -90,6 +91,10 @@ function Registro() {
             setCargando(false);
         }
     };
+
+    if (pendiente) {
+        return <ConfirmarCorreo email={pendiente} volver={() => navigate('/login')} />;
+    }
 
     return (
         // [MODIFICACIÓN] Envoltura adicional para las dos columnas

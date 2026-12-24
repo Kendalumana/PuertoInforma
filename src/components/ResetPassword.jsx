@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { limpiarSesion } from '../api/sesionCorreo';
+import { supabase } from '../lib/supabase';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { jwtDecode } from 'jwt-decode';
 import { Eye, EyeOff, KeyRound } from 'lucide-react';
@@ -9,11 +11,14 @@ function getTokenStatus(token) {
     if (!token) return { valid: false, message: 'El enlace no incluye un token de recuperación.' };
 
     try {
-        const { exp } = jwtDecode(token);
+        const { exp, purpose, sub } = jwtDecode(token);
+        if (!sub || purpose !== 'PASSWORD_RESET' || !Number.isFinite(exp)) {
+            return { valid: false, message: 'Enlace inválido. Solicitá uno nuevo.' };
+        }
         if (exp && exp * 1000 <= Date.now()) {
             return { valid: false, message: 'El enlace de recuperación ya venció. Solicitá uno nuevo.' };
         }
-        return { valid: true, message: '' };
+        return { valid: true, message: '', sub };
     } catch {
         return { valid: false, message: 'El token de recuperación no es válido.' };
     }
@@ -32,8 +37,15 @@ function ResetPassword() {
     const [cargando, setCargando] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
 
+    useEffect(() => {
+        if (!success) return;
+        const timer = setTimeout(() => navigate('/login', { replace: true }), 1600);
+        return () => clearTimeout(timer);
+    }, [navigate, success]);
+
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (cargando || success) return;
         setError('');
         setSuccess('');
 
@@ -53,11 +65,16 @@ function ResetPassword() {
         setCargando(true);
         try {
             await axios.post('/usuario/password/reset', { token, password });
+            setPassword('');
+            setConfirmar('');
+            if (localStorage.getItem('usuarioId') === tokenStatus.sub) {
+                limpiarSesion();
+                try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* sesión local eliminada */ }
+            }
             setSuccess('Contraseña actualizada. Ya podés iniciar sesión.');
-            setTimeout(() => navigate('/login'), 1600);
         } catch (err) {
-            if (err.response?.data?.message) {
-                setError(err.response.data.message);
+            if (err.response?.data?.mensaje) {
+                setError(err.response.data.mensaje);
             } else {
                 setError('No se pudo actualizar la contraseña. Solicitá un enlace nuevo.');
             }
@@ -146,7 +163,7 @@ function ResetPassword() {
                         </div>
                     )}
 
-                    <button type="submit" className="login-btn" disabled={cargando || !tokenStatus.valid}>
+                    <button type="submit" className="login-btn" disabled={cargando || Boolean(success) || !tokenStatus.valid}>
                         {cargando ? 'Actualizando...' : 'Actualizar contraseña'}
                     </button>
                 </form>
