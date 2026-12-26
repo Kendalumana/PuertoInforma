@@ -28,7 +28,46 @@ jobs:
           curl -fsS "$url$asset" -o /tmp/app.js
           test -s /tmp/app.js
           grep -q '/api/v1' /tmp/app.js
+      - name: Guardar la imagen probada de dev
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        run: docker save meaple-web:ci -o "$RUNNER_TEMP/image.tar"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        with:
+          name: docker-web
+          path: ${{ runner.temp }}/image.tar
+          retention-days: 1
+          if-no-files-found: error
       - if: failure()
         run: docker logs --tail 40 web-ci || true
       - if: always()
         run: docker rm -f web-ci || true
+
+  publish:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    concurrency: meaple-web-dev
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: docker-web
+      - name: Publicar en GitHub Container Registry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/meaple-web"
+          docker load -i image.tar
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag meaple-web:ci "$image:$GITHUB_SHA"
+          docker push "$image:$GITHUB_SHA"
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/dev" --jq .object.sha)
+          if [[ "$head" == "$GITHUB_SHA" ]]; then
+            docker tag meaple-web:ci "$image:dev"
+            docker push "$image:dev"
+          fi
