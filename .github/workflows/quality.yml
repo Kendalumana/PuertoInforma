@@ -22,7 +22,7 @@ jobs:
           set -euo pipefail
           docker run -d --name web-ci -p 127.0.0.1:18081:80 meaple-web:ci
           url=http://127.0.0.1:18081
-          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$url/" -o /tmp/home.html
+          curl -fsS --retry 15 --retry-all-errors --retry-delay 1 --max-time 3 "$url/" -o /tmp/home.html
           curl -fsS "$url/perfil" | cmp /tmp/home.html -
           asset=$(grep -oE '/assets/[^"]+\.js"' /tmp/home.html | head -1 | tr -d '"')
           curl -fsS "$url$asset" -o /tmp/app.js
