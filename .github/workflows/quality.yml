@@ -1,0 +1,34 @@
+name: Meaple web - Docker
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Compilar React y construir la imagen de pruebas
+        run: docker build -t meaple-web:ci .
+      - name: Verificar Nginx, rutas de React y JavaScript
+        run: |
+          set -euo pipefail
+          docker run -d --name web-ci -p 127.0.0.1:18081:80 meaple-web:ci
+          url=http://127.0.0.1:18081
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$url/" -o /tmp/home.html
+          curl -fsS "$url/perfil" | cmp /tmp/home.html -
+          asset=$(grep -oE '/assets/[^"]+\.js"' /tmp/home.html | head -1 | tr -d '"')
+          curl -fsS "$url$asset" -o /tmp/app.js
+          test -s /tmp/app.js
+          grep -q '/api/v1' /tmp/app.js
+      - if: failure()
+        run: docker logs --tail 40 web-ci || true
+      - if: always()
+        run: docker rm -f web-ci || true
