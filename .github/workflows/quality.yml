@@ -16,7 +16,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Compilar React y construir la imagen de pruebas
-        run: docker build -t meaple-web:ci .
+        run: |
+          docker build -t meaple-web:ci \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" .
       - name: Verificar Nginx, rutas de React y JavaScript
         run: |
           set -euo pipefail
