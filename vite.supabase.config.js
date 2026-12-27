@@ -2,9 +2,9 @@ import { defineConfig, loadEnv, mergeConfig } from 'vite'
 import { cwd } from 'node:process'
 import { Readable } from 'node:stream'
 import base from './vite.config.js'
+import { apiRender as api } from './src/api/apiPublicada.js'
 
 const origin = 'http://localhost:5174'
-const api = 'https://puertoinforma-backend.onrender.com'
 
 // Solo el servidor de desarrollo reenvía las solicitudes de esta aplicación a Render.
 function apiPublicada(server) {

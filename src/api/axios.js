@@ -2,10 +2,9 @@ import { renovarSesion, limpiarSesion } from './sesionCorreo';
 import axios from 'axios';
 import { supabase } from '../lib/supabase';
 import { jwtDecode } from 'jwt-decode';
+import { apiRender } from './apiPublicada.js';
 
-// Descomentar la línea correspondiente según el entorno a utilizar:
-//const BASE_URL = 'http://localhost:8080/api/v1'; // Local (IntelliJ)
-const envUrl = import.meta.env.VITE_API_URL || 'https://puertoinforma-backend.onrender.com/api/v1';
+const envUrl = import.meta.env.VITE_API_URL || apiRender;
 // Nos aseguramos de que siempre tenga /api/v1 al final, por si en Vercel lo configuraron sin esa parte
 const BASE_URL = envUrl.endsWith('/api/v1') ? envUrl : `${envUrl.replace(/\/$/, '')}/api/v1`;
 // Instancia pública (sin token)
