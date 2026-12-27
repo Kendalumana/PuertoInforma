@@ -132,7 +132,7 @@ function PaginaNoticias() {
             const matchCat = categoriaActiva === 'Todas' || n.categoria === categoriaActiva;
             const matchQ   = !busqueda.trim() ||
                 n.titulo.toLowerCase().includes(busqueda.toLowerCase()) ||
-                n.descripcion.toLowerCase().includes(busqueda.toLowerCase());
+                (n.descripcion ?? '').toLowerCase().includes(busqueda.toLowerCase());
             return matchCat && matchQ;
         });
     }, [noticias, categoriaActiva, busqueda]);

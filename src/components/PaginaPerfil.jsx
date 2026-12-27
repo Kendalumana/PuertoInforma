@@ -259,6 +259,7 @@ function PaginaPerfil() {
   // ── Skeleton de carga inicial ──
   if (cargando) return (
     <div className="profile-page">
+      <Navbar />
       <div className="profile-layout">
         <aside className="profile-sidebar">
           <div className="skeleton-card">
@@ -293,7 +294,9 @@ function PaginaPerfil() {
 
   // ── Error crítico (sesión / red) ──
   if (error) return (
-    <div className="profile-page" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '1.5rem', minHeight: '100vh' }}>
+    <div className="profile-page">
+      <Navbar />
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '1.5rem', minHeight: '100vh' }}>
       <div style={{ fontSize: '3rem' }}>⚠️</div>
       <p style={{ color: '#ef5350', fontWeight: 700, fontSize: '1rem', textAlign: 'center', maxWidth: '300px' }}>
         {error}
@@ -304,6 +307,7 @@ function PaginaPerfil() {
       >
         🔄 Reintentar
       </button>
+      </div>
     </div>
   );
 
