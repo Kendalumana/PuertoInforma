@@ -8,6 +8,7 @@ function createDisabledSupabaseClient() {
 
   return {
     auth: {
+      resend: async () => ({ data: null, error: configError }),
       getSession: async () => ({ data: { session: null }, error: configError }),
       refreshSession: async () => ({ data: { session: null }, error: configError }),
       signInWithOAuth: async () => ({ data: null, error: configError }),

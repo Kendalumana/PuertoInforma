@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 import { X, Camera, QrCode, CheckCircle2, Award, Image as ImageIcon, Trash2, Sparkles, AlertCircle } from 'lucide-react';
 import { useEventoMision } from '../hooks/useEventoMision';
 
-function MisionModal({ mision, onClose, onMisionCompletada }) {
+function MisionModal({ mision, onClose, onMisionCompletada, soloConsulta = false }) {
     const { reportarEvento } = useEventoMision();
     const [fotoTomada, setFotoTomada] = useState(null);
     const [qrEscaneado, setQrEscaneado] = useState(null);
@@ -34,7 +34,7 @@ function MisionModal({ mision, onClose, onMisionCompletada }) {
         /qr|código\s*qr|escan/i.test(mision.instrucciones || mision.descripcion || '')
     );
 
-    const requiereEvidencia = requiereFoto || requiereQR;
+    const requiereEvidencia = !soloConsulta && (requiereFoto || requiereQR);
     const faltaEvidenciaFoto = requiereFoto && !fotoTomada;
     const faltaEvidenciaQR = requiereQR && !qrEscaneado;
     const botonBloqueado = completando || completada || (!completada && (faltaEvidenciaFoto || faltaEvidenciaQR));

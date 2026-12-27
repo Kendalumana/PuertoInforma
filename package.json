@@ -1,10 +1,11 @@
 {
-  "name": "puerto-informa",
+  "name": "meaple",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:supabase": "vite --config vite.supabase.config.js --mode supabase",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"

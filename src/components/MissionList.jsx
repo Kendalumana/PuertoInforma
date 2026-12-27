@@ -42,7 +42,7 @@ function MissionList({ misiones = [], perfilMisiones = [], tabActiva = 'todas', 
         // Formato legado o plano — filtrar cualquier misión bloqueada o de nivel superior
         return misiones
             .filter(m => {
-                const req = m.nivel_requerido || m.nivelGrupo || 1;
+                const req = m.nivelRequerido ?? m.nivel_requerido ?? m.nivelGrupo ?? 1;
                 if (m.bloqueada) return false;
                 if (nivelActual && req > nivelActual) return false;
                 return true;
@@ -55,6 +55,7 @@ function MissionList({ misiones = [], perfilMisiones = [], tabActiva = 'todas', 
                 const xp = m.xp ?? m.xpRecompensa ?? 10;
                 return {
                     ...m,
+                    nivelGrupo: m.nivelRequerido ?? m.nivel_requerido ?? m.nivelGrupo ?? 1,
                     xp,
                     meta,
                     progreso,
@@ -119,6 +120,7 @@ function MissionList({ misiones = [], perfilMisiones = [], tabActiva = 'todas', 
                 </div>
             )}
 
+            {misionesFiltradas.length === 0 && <p>No hay misiones disponibles para este filtro.</p>}
             <div className="missions-grid">
                 {misionesFiltradas.map((mision, index) => {
                     const completada = Boolean(mision.completada);
@@ -129,8 +131,6 @@ function MissionList({ misiones = [], perfilMisiones = [], tabActiva = 'todas', 
                         : Math.min(100, Math.round((progreso / meta) * 100));
 
                     const contador = completada ? `${meta}/${meta}` : `${progreso}/${meta}`;
-                    const nivelReq = mision.nivel_requerido || mision.nivelGrupo || 1;
-                    const infoAnimal = ANIMALES_POR_NIVEL[nivelReq];
 
                     // Detección de requerimientos especiales para badges visuales
                     const requiereFoto = Boolean(
@@ -163,7 +163,7 @@ function MissionList({ misiones = [], perfilMisiones = [], tabActiva = 'todas', 
                                 position: 'relative',
                                 transition: 'all 0.2s'
                             }}
-                            title="Clic para inspeccionar o completar esta misión"
+                            title="Ver detalle de la misión"
                         >
                             <div className="mission-img" style={{
                                 background: GRADIENTS[index % GRADIENTS.length]
@@ -224,6 +224,7 @@ function MissionList({ misiones = [], perfilMisiones = [], tabActiva = 'todas', 
             {/* Modal de Detalle de Misión (con Foto y QR) */}
             {misionParaModal && (
                 <MisionModal
+                    soloConsulta={Boolean(misionParaModal.codigo)}
                     mision={misionParaModal}
                     onClose={() => setMisionParaModal(null)}
                 />

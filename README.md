@@ -1,6 +1,8 @@
-#  PuertoInforma
+#  Meaple
 
-**PuertoInforma** es una plataforma web desarrollada con **React** diseñada para centralizar y visualizar información relevante de la zona local. El proyecto integra herramientas de mapeo dinámico para ofrecer una experiencia interactiva y accesible a los usuarios.
+[Requerimientos de Comunidad, configuración y plan móvil](docs/meaple-comunidad.md)
+
+**Meaple** es una plataforma web desarrollada con **React** diseñada para centralizar y visualizar información relevante de la zona local. El proyecto integra herramientas de mapeo dinámico para ofrecer una experiencia interactiva y accesible a los usuarios.
 
 ##  Características Principales
 

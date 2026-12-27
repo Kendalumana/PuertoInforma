@@ -29,7 +29,7 @@ const LocationPermissionModal = ({ onAllow, onDeny }) => {
             <MapPin size={20} color="var(--naranja)" />
           </div>
           <h3 id="location-modal-title">
-            PuertoInforma desea usar la ubicación de tu dispositivo
+            Meaple desea usar la ubicación de tu dispositivo
           </h3>
         </div>
 

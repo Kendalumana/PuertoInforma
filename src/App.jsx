@@ -1,10 +1,13 @@
+import { renovarSesion, limpiarSesion } from './api/sesionCorreo';
+import { supabase } from './lib/supabase';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { jwtDecode } from 'jwt-decode';
 import './styles/Index.css';
 
 // ── Carga inmediata: Login y Registro son las rutas de entrada ──
 import Login from './components/Login';
+import Navbar from './components/Navbar';
 import Registro from './components/Registro';
 import AuthCallback from './components/AuthCallback';
 import ForgotPassword from './components/ForgotPassword';
@@ -13,7 +16,7 @@ import ResetPassword from './components/ResetPassword';
 // ── Carga diferida: rutas protegidas solo se descargan cuando el usuario las visita ──
 // Esto reduce el bundle inicial de ~700kB a ~150kB
 const MapaView       = lazy(() => import('./components/MapaView'));
-const PaginaPerfil   = lazy(() => import('./components/PaginaPerfil'));
+import PaginaPerfil from './components/PaginaPerfil';
 const PaginaBuses    = lazy(() => import('./components/PaginaBuses'));
 const PaginaFerry    = lazy(() => import('./components/PaginaFerry'));
 const PaginaNoticias = lazy(() => import('./components/PaginaNoticias'));
@@ -51,36 +54,37 @@ function RutaProtegida({ children }) {
     const [isAllowed, setIsAllowed] = useState(null);
 
     useEffect(() => {
-        queueMicrotask(() => {
-            if (!token || token === 'undefined' || token === 'null') {
-                localStorage.removeItem('token');
-                setIsAllowed(false);
-                return;
-            }
-
+        let activo = true;
+        async function verificar() {
+            let valido = false;
             try {
-                const { exp } = jwtDecode(token);
-                if (exp && exp * 1000 <= Date.now()) {
-                    localStorage.removeItem('token');
-                    setIsAllowed(false);
-                    return;
-                }
-
-                setIsAllowed(true);
-            } catch {
-                localStorage.removeItem('token');
-                setIsAllowed(false);
-            }
-        });
+                const { exp, sub } = jwtDecode(token);
+                valido = Boolean(sub && exp * 1000 > Date.now());
+                if (!valido) valido = Boolean(await renovarSesion(supabase.auth, token));
+            } catch { /* sesión ausente o vencida */ }
+            if (!activo) return;
+            if (!valido && localStorage.getItem('token') === token) limpiarSesion();
+            setIsAllowed(valido);
+        }
+        verificar();
+        return () => { activo = false; };
     }, [token]);
 
-    if (isAllowed === null) return <PantallaCarga />;
+    if (isAllowed === null) return <><Navbar /><PantallaCarga /></>;
     if (!isAllowed) return <Navigate to="/login?from=perfil" replace />;
 
     return children;
 }
 
 function App() {
+    const navigate = useNavigate();
+
+    useEffect(() => {
+        const volverAlLogin = (event) => navigate(event.detail || '/login', { replace: true });
+        window.addEventListener('sesion-expirada', volverAlLogin);
+        return () => window.removeEventListener('sesion-expirada', volverAlLogin);
+    }, [navigate]);
+
     return (
         <Suspense fallback={<PantallaCarga />}>
             <Routes>

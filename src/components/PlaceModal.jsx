@@ -89,7 +89,7 @@ function PlaceModal({ place, onClose }) {
 
     const sendWhatsApp = useCallback((phone, name) => {
         const msg = encodeURIComponent(
-            `Hola, vi a ${name} en Puerto Informa y me gustaría consultar sobre sus servicios.`
+            `Hola, vi a ${name} en Meaple y me gustaría consultar sobre sus servicios.`
         );
         window.open(`https://wa.me/${phone.replace('+', '')}?text=${msg}`);
     }, []);

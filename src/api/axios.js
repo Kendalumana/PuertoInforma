@@ -1,9 +1,10 @@
+import { renovarSesion, limpiarSesion } from './sesionCorreo';
 import axios from 'axios';
 import { supabase } from '../lib/supabase';
+import { jwtDecode } from 'jwt-decode';
+import { apiRender } from './apiPublicada.js';
 
-// Descomentar la línea correspondiente según el entorno a utilizar:
-//const BASE_URL = 'http://localhost:8080/api/v1'; // Local (IntelliJ)
-const envUrl = import.meta.env.VITE_API_URL || 'https://puertoinforma-backend.onrender.com/api/v1';
+const envUrl = import.meta.env.VITE_API_URL || apiRender;
 // Nos aseguramos de que siempre tenga /api/v1 al final, por si en Vercel lo configuraron sin esa parte
 const BASE_URL = envUrl.endsWith('/api/v1') ? envUrl : `${envUrl.replace(/\/$/, '')}/api/v1`;
 // Instancia pública (sin token)
@@ -52,7 +53,7 @@ async function obtenerToken() {
 axiosPrivate.interceptors.request.use(
     async (config) => {
         const token = await obtenerToken();
-        if (token) {
+        if (token && !config._retry) {
             config.headers.Authorization = `Bearer ${token}`;
         } else {
             console.warn('[axiosPrivate] Sin token disponible');
@@ -70,15 +71,14 @@ axiosPrivate.interceptors.response.use(
         const status = error.response?.status;
 
         // Si es 401 y no hemos reintentado ya
-        if (status === 401 && !originalRequest._retry) {
+        if (status === 401 && originalRequest && !originalRequest._retry) {
             originalRequest._retry = true;
 
             try {
-                // Intentar refrescar la sesión de Supabase
-                const { data: { session } } = await supabase.auth.refreshSession();
-                if (session?.access_token) {
-                    // Reintentar la petición original con el nuevo token
-                    originalRequest.headers.Authorization = `Bearer ${session.access_token}`;
+                const anterior = originalRequest.headers.Authorization?.replace(/^Bearer /, '');
+                const nuevo = await renovarSesion(supabase.auth, anterior);
+                if (nuevo) {
+                    originalRequest.headers.Authorization = 'Bearer ' + nuevo;
                     return axiosPrivate(originalRequest);
                 }
             } catch (refreshErr) {
@@ -90,20 +90,19 @@ axiosPrivate.interceptors.response.use(
             if (tokenGuardado) {
                 try {
                     // Decodificamos para ver si expiró de verdad
-                    const payload = JSON.parse(atob(tokenGuardado.split('.')[1]));
+                    const payload = jwtDecode(tokenGuardado);
                     if (payload?.exp && payload.exp * 1000 <= Date.now()) {
-                        localStorage.removeItem('token');
-                        localStorage.removeItem('usuarioId');
+                        limpiarSesion();
                         const rutasPublicas = ['/', '/buses', '/ferry', '/noticias', '/login', '/registro', '/recuperar-clave', '/restablecer-clave'];
                         if (!rutasPublicas.includes(window.location.pathname)) {
-                            window.location.href = '/login?from=perfil';
+                            window.dispatchEvent(new CustomEvent('sesion-expirada', { detail: '/login?from=perfil' }));
                         }
                     } else {
                         console.warn('[axiosPrivate] Petición devolvió 401 pero el token local sigue vigente. No se cerrará la sesión:', originalRequest.url);
                     }
                 } catch {
-                    localStorage.removeItem('token');
-                    window.location.href = '/login';
+                    limpiarSesion();
+                    window.dispatchEvent(new CustomEvent('sesion-expirada', { detail: '/login' }));
                 }
             }
         }
