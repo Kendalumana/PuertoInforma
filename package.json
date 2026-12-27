@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:supabase": "vite --config vite.supabase.config.js --mode supabase",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"
