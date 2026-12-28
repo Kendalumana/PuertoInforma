@@ -298,3 +298,77 @@
     font-size: 1rem;
   }
 }
+/* Barra compartida del mapa, perfil, noticias y transporte. */
+.navbar-header .header-left { gap: clamp(.5rem, 2vw, 1rem); }
+.navbar-header .profile-btn,
+.navbar-header .nav-back-map-btn {
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--naranja-texto);
+}
+.navbar-header .profile-btn {
+  border-radius: 12px;
+  background: rgba(255,255,255,.06);
+}
+.navbar-header .profile-btn[aria-expanded="true"] { background: rgba(232,98,26,.18); }
+.navbar-header button:is(.nav-link, .dropdown-item) {
+  background: transparent;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.navbar-header .nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.navbar-header .nav-link[aria-current="page"] {
+  color: var(--naranja-texto);
+  box-shadow: inset 0 -2px var(--naranja);
+}
+.navbar-header .nav-login {
+  color: var(--naranja-texto);
+  opacity: 1;
+  font-weight: 700;
+}
+.navbar-header .nav-link.nav-login {
+  padding: 0 1rem;
+  border: 1px solid rgba(232,98,26,.5);
+  border-radius: 2rem;
+  background: rgba(232,98,26,.1);
+}
+.navbar-header .dropdown-menu {
+  top: calc(100% + 10px);
+  width: min(17rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 88px);
+  max-height: calc(100dvh - 88px - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: .4rem;
+  border-color: rgba(255,255,255,.14);
+  background: #222;
+}
+.navbar-header .dropdown-item {
+  min-height: 46px;
+  padding: .65rem .85rem;
+  gap: .75rem;
+  border-radius: 8px;
+}
+.navbar-header .dropdown-item:is(:hover, [aria-current="page"]) {
+  background: rgba(232,98,26,.15);
+  color: var(--naranja-texto);
+}
+.navbar-header :is(a,button):focus-visible {
+  outline: 2px solid var(--naranja-texto);
+  outline-offset: 2px;
+}
+@media (max-width: 768px) {
+  .navbar-header { padding-block: .5rem; }
+}
+@supports (height: 100dvh) {
+  .immersive-layout:is(.noticias-page,.transporte-layout) {
+    min-height: 100dvh;
+    height: 100dvh;
+  }
+}

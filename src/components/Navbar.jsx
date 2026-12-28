@@ -1,123 +1,116 @@
 import { limpiarSesion } from '../api/sesionCorreo';
-import { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { MoreVertical, ArrowLeft } from 'lucide-react';
+import { createElement, useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Bus, Info, LogIn, LogOut, Menu, Newspaper, Ship, UserRound, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import AboutModal from './AboutModal';
+
+const enlaces = [
+    ['/noticias', 'Noticias y Eventos', Newspaper],
+    ['/ferry', 'Ferry', Ship],
+    ['/buses', 'Buses', Bus],
+    ['/perfil', 'Perfil', UserRound],
+];
 
 function Navbar({ onOpenAbout }) {
     const [menuAbierto, setMenuAbierto] = useState(false);
+    const [acerca, setAcerca] = useState(false);
+    const menu = useRef(null);
+    const boton = useRef(null);
     const navigate = useNavigate();
-    const location = useLocation();
-    const esMapa = location.pathname === '/';
+    const esMapa = useLocation().pathname === '/';
     const estaAutenticado = Boolean(localStorage.getItem('token'));
+    const cerrar = () => setMenuAbierto(false);
+
+    useEffect(() => {
+        if (!menuAbierto) return;
+        function fuera(event) {
+            if (!menu.current?.contains(event.target)) setMenuAbierto(false);
+        }
+        function teclado(event) {
+            if (event.key === 'Escape') {
+                setMenuAbierto(false);
+                boton.current?.focus();
+            }
+        }
+        document.addEventListener('pointerdown', fuera);
+        document.addEventListener('focusin', fuera);
+        document.addEventListener('keydown', teclado);
+        return () => {
+            document.removeEventListener('pointerdown', fuera);
+            document.removeEventListener('focusin', fuera);
+            document.removeEventListener('keydown', teclado);
+        };
+    }, [menuAbierto]);
 
     const handleLogout = async () => {
+        cerrar();
         limpiarSesion();
-        try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* sesión local eliminada */ }
+        try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* sesiÃ³n local eliminada */ }
         navigate('/login', { replace: true });
     };
 
-    return (
+    function opciones(compacto) {
+        const clase = compacto ? 'dropdown-item' : 'nav-link';
+        return <>
+            {enlaces.map(([ruta, texto, Icono]) => (
+                <NavLink key={ruta} to={ruta} className={clase} onClick={cerrar}>
+                    {compacto && createElement(Icono, { size: 19, 'aria-hidden': true })}{texto}
+                </NavLink>
+            ))}
+            {compacto && <>
+                <button type="button" className="dropdown-item" onClick={() => {
+                    cerrar();
+                    if (onOpenAbout) onOpenAbout();
+                    else setAcerca(true);
+                }}>
+                    <Info size={19} aria-hidden="true" />Acerca de
+                </button>
+                <div className="dropdown-divider" />
+            </>}
+            {estaAutenticado ? (
+                <button type="button" className={clase + ' dropdown-logout'} onClick={handleLogout}>
+                    {compacto && <LogOut size={19} aria-hidden="true" />}Cerrar sesiÃ³n
+                </button>
+            ) : (
+                <Link to="/login" className={clase + ' nav-login'} onClick={cerrar}>
+                    {compacto && <LogIn size={19} aria-hidden="true" />}Iniciar sesiÃ³n
+                </Link>
+            )}
+        </>;
+    }
+
+    return <>
         <header className="navbar-header">
-            <div className="header-left" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            <div className="header-left">
                 {!esMapa && (
-                    <button
-                        className="nav-back-map-btn"
-                        onClick={() => navigate('/')}
-                        aria-label="Volver al Mapa"
-                    >
-                        <ArrowLeft size={20} />
-                        <span className="hide-on-mobile">Mapa</span>
+                    <button className="nav-back-map-btn" onClick={() => navigate('/')} aria-label="Volver al mapa">
+                        <ArrowLeft size={20} /><span className="hide-on-mobile">Mapa</span>
                     </button>
                 )}
                 <Link to="/" style={{ textDecoration: 'none' }}>
                     <h1 className="navbar-logo-text"><span className="logo-brand">Meaple</span></h1>
                 </Link>
-
-                <nav className="navbar-links">
-                    <Link to="/noticias" className="nav-link">Noticias y Eventos</Link>
-                    <Link to="/ferry" className="nav-link">Ferry</Link>
-                    <Link to="/buses" className="nav-link">Buses</Link>
-                    <Link to="/perfil" className="nav-link">Perfil</Link>
-                    {estaAutenticado ? (
-                        <button
-                            className="nav-link btn-logout-nav"
-                            onClick={handleLogout}
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
-                        >
-                            Cerrar Sesión
-                        </button>
-                    ) : (
-                        <Link
-                            to="/login"
-                            className="nav-link"
-                            style={{
-                                color: '#E8621A',
-                                fontWeight: 700,
-                                background: 'rgba(232, 98, 26, 0.12)',
-                                padding: '0.4rem 0.9rem',
-                                borderRadius: '20px',
-                                border: '1px solid rgba(232, 98, 26, 0.4)'
-                            }}
-                        >
-                            Iniciar Sesión
-                        </Link>
-                    )}
-                </nav>
+                <nav className="navbar-links" aria-label="Principal">{opciones(false)}</nav>
             </div>
-
             <div className="header-right">
-                <div className="menu-container">
-                    <button
-                        className="icon-btn profile-btn"
+                <div className="menu-container" ref={menu}>
+                    <button type="button" ref={boton} className="icon-btn profile-btn"
                         onClick={() => setMenuAbierto(!menuAbierto)}
-                        style={{ padding: '4px' }}
-                        aria-label={menuAbierto ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'}
-                        aria-expanded={menuAbierto}
-                        aria-haspopup="menu"
-                    >
-                        <MoreVertical size={24} color="#E8621A" />
+                        aria-label={menuAbierto ? 'Cerrar menÃº de navegaciÃ³n' : 'Abrir menÃº de navegaciÃ³n'}
+                        aria-expanded={menuAbierto}>
+                        {menuAbierto ? <X size={23} /> : <Menu size={23} />}
                     </button>
-
                     {menuAbierto && (
-                        <div className="dropdown-menu dropdown-menu-right" role="menu">
-                            <Link to="/perfil" className="dropdown-item" role="menuitem" onClick={() => setMenuAbierto(false)}>🧑‍✈️ Perfil</Link>
-                            <Link to="/buses" className="dropdown-item" role="menuitem" onClick={() => setMenuAbierto(false)}>🚌 Buses</Link>
-                            <Link to="/noticias" className="dropdown-item" role="menuitem" onClick={() => setMenuAbierto(false)}>📰 Noticias y Eventos</Link>
-                            <Link to="/ferry" className="dropdown-item" role="menuitem" onClick={() => setMenuAbierto(false)}>⛵ Ferry</Link>
-                            <button
-                                className="dropdown-item about-item"
-                                role="menuitem"
-                                onClick={() => { setMenuAbierto(false); if (onOpenAbout) onOpenAbout(); }}
-                            >
-                                📰 Acerca de
-                            </button>
-                            <div className="dropdown-divider"></div>
-                            {estaAutenticado ? (
-                                <button
-                                    className="dropdown-item dropdown-logout"
-                                    role="menuitem"
-                                    onClick={() => { setMenuAbierto(false); handleLogout(); }}
-                                >
-                                    🚪 Cerrar Sesión
-                                </button>
-                            ) : (
-                                <Link
-                                    to="/login"
-                                    className="dropdown-item"
-                                    style={{ color: '#E8621A', fontWeight: 700 }}
-                                    role="menuitem"
-                                    onClick={() => setMenuAbierto(false)}
-                                >
-                                    🔑 Iniciar Sesión
-                                </Link>
-                            )}
-                        </div>
+                        <nav className="dropdown-menu dropdown-menu-right" aria-label="MÃ¡s opciones">
+                            {opciones(true)}
+                        </nav>
                     )}
                 </div>
             </div>
         </header>
-    );
+        {acerca && <AboutModal onClose={() => setAcerca(false)} />}
+    </>;
 }
 
 export default Navbar;
