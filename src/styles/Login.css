@@ -488,3 +488,24 @@
   margin-bottom: 1.25rem;
   line-height: 1.4;
 }
+
+.login-page {
+  min-height: 100dvh;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+.login-label-row {
+  flex-wrap: wrap;
+  gap: .35rem .75rem;
+}
+.login-card :is(.login-espera, .login-error, .login-info-banner) {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .login-page { padding-inline: .75rem; }
+  .login-card {
+    padding: 1.5rem clamp(1rem, 5vw, 1.5rem);
+    min-width: 0;
+  }
+  .login-card .login-input { font-size: 16px; min-height: 46px; }
+  .login-card .login-btn-visitante { color: var(--naranja-texto); }
+}
