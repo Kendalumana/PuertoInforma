@@ -2,16 +2,16 @@ import { renovarSesion, limpiarSesion } from './sesionCorreo';
 import axios from 'axios';
 import { supabase } from '../lib/supabase';
 import { jwtDecode } from 'jwt-decode';
-import { apiRender } from './apiPublicada.js';
+import { origenApiMeaple } from './apiPublicada.js';
 
-const envUrl = import.meta.env.VITE_API_URL || apiRender;
+const envUrl = import.meta.env.VITE_API_URL || origenApiMeaple;
 // Nos aseguramos de que siempre tenga /api/v1 al final, por si en Vercel lo configuraron sin esa parte
 const BASE_URL = envUrl.endsWith('/api/v1') ? envUrl : `${envUrl.replace(/\/$/, '')}/api/v1`;
 // Instancia pública (sin token)
 export default axios.create({
     baseURL: BASE_URL,
     headers: { 'Content-Type': 'application/json' },
-    timeout: 60000, // 60s para tolerar arranques de Render
+    timeout: 60000,
 });
 
 // Instancia privada (con token automático)
