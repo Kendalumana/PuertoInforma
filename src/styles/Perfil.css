@@ -5,12 +5,17 @@
   flex-direction: column;
   font-family: 'Inter', system-ui, sans-serif;
   color: #fff;
+  padding-top: 76px;
+  padding-bottom: 84px;
+  overflow-x: hidden;
 }
 
 .profile-page .navbar-header {
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 100;
+  left: 0;
+  right: 0;
+  z-index: 1000;
   background: #111;
   border-bottom: 1px solid rgba(232, 98, 26, 0.2);
 }
@@ -63,6 +68,7 @@
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+  min-width: 0;
 }
 
 .profile-card {
@@ -189,6 +195,27 @@
 }
 .stat-value.light {
   color: #fff;
+}
+
+.puntos-box {
+  align-items: center;
+  justify-content: center;
+}
+
+.puntos-stat-value-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.puntos-stat-icon {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 6px rgba(245, 185, 66, 0.35));
 }
 
 .rango-box {
@@ -383,6 +410,7 @@
 .profile-main-content {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .main-header {

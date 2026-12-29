@@ -17,46 +17,55 @@ function AuthCallback() {
             navigate('/login');
         }, 15000);
 
+        const sincronizarSesion = async (session) => {
+            if (controller.signal.aborted || procesando || !session) return;
+            procesando = true;
+            clearTimeout(timeoutId);
+            const { email, user_metadata } = session.user;
+            const nombre = user_metadata?.full_name || email.split('@')[0];
+            try {
+                setMensaje('Sincronizando sesión con el servidor...');
+                const response = await axios.post('/usuario/login-google', {
+                    email,
+                    nombre,
+                    googleId: session.user.id,
+                    supabaseToken: session.access_token
+                }, { timeout: 60000, signal: controller.signal });
+
+                const backendToken = response.data?.token || response.data;
+                const tokenStr = typeof backendToken === 'string' ? backendToken : backendToken?.token;
+                if (controller.signal.aborted) return;
+                guardarSesionCorreo(tokenStr, email);
+                navigate('/', { replace: true });
+            } catch (err) {
+                if (controller.signal.aborted) return;
+                clearTimeout(timeoutId);
+                setError(true);
+
+                if (err.code === 'ECONNABORTED' || err.message?.includes('timeout')) {
+                    setMensaje('El servidor tardó en responder mientras despertaba. Por favor volvé a intentar.');
+                } else {
+                    const msg = err.response?.data?.message || err.response?.data;
+                    setMensaje(typeof msg === 'string' && msg ? `❌ ${msg}` : '❌ Error al conectar con el servidor.');
+                }
+            }
+        };
+
         const { data: { subscription } } = supabase.auth.onAuthStateChange(
             async (event, session) => {
                 if (controller.signal.aborted || procesando) return;
                 if (['SIGNED_IN', 'INITIAL_SESSION'].includes(event) && session) {
-                    procesando = true;
-                    clearTimeout(timeoutId);
-                    const { email, user_metadata } = session.user;
-                    const nombre = user_metadata?.full_name || email.split('@')[0];
-                    try {
-                        setMensaje('Sincronizando sesión con el servidor...');
-                        const response = await axios.post('/usuario/login-google', {
-                            email,
-                            nombre,
-                            googleId: session.user.id,
-                            supabaseToken: session.access_token
-                        }, { timeout: 60000, signal: controller.signal });
-
-                        const backendToken = response.data?.token || response.data;
-                        const tokenStr = typeof backendToken === 'string' ? backendToken : backendToken?.token;
-                        if (controller.signal.aborted) return;
-                        guardarSesionCorreo(tokenStr, email);
-                        navigate('/', { replace: true });
-                    } catch (err) {
-                        if (controller.signal.aborted) return;
-                        clearTimeout(timeoutId);
-                        setError(true);
-
-                        if (err.code === 'ECONNABORTED' || err.message?.includes('timeout')) {
-                            setMensaje('El servidor tardó en responder mientras despertaba. Por favor volvé a intentar.');
-                        } else {
-                            const msg = err.response?.data?.message || err.response?.data;
-                            setMensaje(typeof msg === 'string' && msg ? `❌ ${msg}` : '❌ Error al conectar con el servidor.');
-                        }
-                    }
+                    await sincronizarSesion(session);
                 } else if (event === 'SIGNED_OUT') {
                     clearTimeout(timeoutId);
                     navigate('/login');
                 }
             }
         );
+
+        supabase.auth.getSession().then(({ data: { session } }) => {
+            if (session) sincronizarSesion(session);
+        }).catch(() => {});
 
         return () => {
             controller.abort();

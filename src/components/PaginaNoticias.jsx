@@ -7,14 +7,14 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import {
-    ArrowLeft, Search, Newspaper, CalendarDays,
-    Megaphone, Waves, Ship, Star, ExternalLink, Clock
+    Search, CalendarDays,
+    Megaphone, Waves, Ship, Star, Clock
 } from 'lucide-react';
 import '../styles/Noticias.css';
 import Navbar from './Navbar';
 
 // ── Fetch desde backend ──
-import { axiosPrivate } from '../api/axios';
+import axios from '../api/axios';
 
 const CATEGORIAS = ['Todas', 'Eventos', 'Noticias', 'Ferry', 'Turismo'];
 
@@ -27,20 +27,23 @@ const CATEGORIA_ICONOS = {
 
 function formatearFecha(isoStr) {
     if (!isoStr) return '';
-    return new Date(isoStr).toLocaleDateString('es-CR', {
+    const parsed = new Date(isoStr);
+    if (Number.isNaN(parsed.getTime())) return '';
+    return parsed.toLocaleDateString('es-CR', {
         day: '2-digit', month: 'short', year: 'numeric'
     });
 }
 
 // ── Card grande (destacada) ──────────────────────────────
 function NoticiasHeroCard({ noticia }) {
+    const color = noticia.color || '#E8621A';
     return (
-        <div className="noticias-hero-card" style={{ '--card-color': noticia.color }}>
-            <div className="nhc-emoji">{noticia.icono}</div>
+        <div className="noticias-hero-card" style={{ '--card-color': color }}>
+            <div className="nhc-emoji">{noticia.icono || '📰'}</div>
             <div className="nhc-body">
-                <span className="nhc-categoria">{noticia.categoria}</span>
-                <h2 className="nhc-titulo">{noticia.titulo}</h2>
-                <p className="nhc-desc">{noticia.descripcion}</p>
+                <span className="nhc-categoria">{noticia.categoria || 'Noticias'}</span>
+                <h2 className="nhc-titulo">{noticia.titulo || 'Sin título'}</h2>
+                {noticia.descripcion && <p className="nhc-desc">{noticia.descripcion}</p>}
                 <div className="nhc-footer">
                     <span className="nhc-fecha">
                         <Clock size={12} /> {formatearFecha(noticia.fecha)}
@@ -56,18 +59,19 @@ function NoticiasHeroCard({ noticia }) {
 
 // ── Card normal ──────────────────────────────────────────
 function NoticiaCard({ noticia }) {
+    const color = noticia.color || '#E8621A';
     return (
-        <div className="noticia-card" style={{ '--card-color': noticia.color }}>
-            <div className="nc-icono">{noticia.icono}</div>
+        <div className="noticia-card" style={{ '--card-color': color }}>
+            <div className="nc-icono">{noticia.icono || '📰'}</div>
             <div className="nc-body">
                 <div className="nc-header">
-                    <span className="nc-cat">{noticia.categoria}</span>
+                    <span className="nc-cat">{noticia.categoria || 'Noticias'}</span>
                     <span className="nc-fecha">
                         <Clock size={11} /> {formatearFecha(noticia.fecha)}
                     </span>
                 </div>
-                <h3 className="nc-titulo">{noticia.titulo}</h3>
-                <p className="nc-desc">{noticia.descripcion}</p>
+                <h3 className="nc-titulo">{noticia.titulo || 'Sin título'}</h3>
+                {noticia.descripcion && <p className="nc-desc">{noticia.descripcion}</p>}
             </div>
         </div>
     );
@@ -104,10 +108,10 @@ function PaginaNoticias() {
             setLoading(true);
             setError(null);
         });
-        axiosPrivate.get('/noticia')
+        axios.get('/noticia')
             .then(res => {
                 if (controller.signal.aborted) return;
-                setNoticias(res.data);
+                setNoticias(Array.isArray(res.data) ? res.data : []);
             })
             .catch(err => {
                 if (controller.signal.aborted) return;
@@ -124,18 +128,21 @@ function PaginaNoticias() {
         return () => controller.abort();
     }, [reintento]);
 
-    const destacada = noticias.find(n => n.destacado);
+    const listaSegura = useMemo(() => (Array.isArray(noticias) ? noticias : []), [noticias]);
+    const destacada = listaSegura.find(n => n?.destacado);
 
     const noticiasFiltradas = useMemo(() => {
-        return noticias.filter(n => {
-            if (n.destacado) return false; // la destacada va aparte
+        const q = busqueda.trim().toLowerCase();
+        return listaSegura.filter(n => {
+            if (!n) return false;
+            if (n.destacado && !q) return false; // la destacada va aparte salvo al buscar
             const matchCat = categoriaActiva === 'Todas' || n.categoria === categoriaActiva;
-            const matchQ   = !busqueda.trim() ||
-                n.titulo.toLowerCase().includes(busqueda.toLowerCase()) ||
-                (n.descripcion ?? '').toLowerCase().includes(busqueda.toLowerCase());
+            const matchQ   = !q ||
+                (n.titulo ?? '').toLowerCase().includes(q) ||
+                (n.descripcion ?? '').toLowerCase().includes(q);
             return matchCat && matchQ;
         });
-    }, [noticias, categoriaActiva, busqueda]);
+    }, [listaSegura, categoriaActiva, busqueda]);
 
     return (
         <div className="app-wrapper immersive-layout noticias-page">

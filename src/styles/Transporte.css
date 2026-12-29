@@ -4,13 +4,15 @@
 
 .transporte-layout {
     min-height: 100vh;
-    height: 100vh;
-    overflow-y: auto;
+    min-height: 100dvh;
+    height: auto;
+    overflow-x: clip;
+    overflow-y: visible;
     color: var(--blanco);
     display: flex;
     flex-direction: column;
-    padding-bottom: 80px; /* Space for bottom nav */
-    padding-top: 80px;
+    padding-bottom: 112px; /* Espacio para el dock flotante minimalista */
+    padding-top: 96px; /* Espacio para que el navbar fijo no corte el título en Ferry/Buses */
 }
 
 /* Typography & Colors */
@@ -85,12 +87,16 @@
     max-width: 1200px;
     margin: 0 auto;
     width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow-x: clip;
 }
 
 .transporte-hero-title {
     font-size: 4rem;
     font-weight: 800;
-    margin-bottom: 2rem;
+    margin-top: 0;
+    margin-bottom: 1.5rem;
     letter-spacing: -1px;
 }
 
@@ -106,7 +112,8 @@
 
 .ferry-top-bar .transporte-route-chips {
     margin-bottom: 0;
-    flex: 1;
+    flex: 1 1 280px;
+    min-width: 0;
 }
 
 .ferry-actions-container {
@@ -190,12 +197,16 @@
     background-color: #2A2A2A;
     color: #ccc;
     border: none;
-    padding: 0.75rem 1.5rem;
+    padding: 0.75rem 1.2rem;
     border-radius: 30px;
-    font-size: 0.95rem;
+    font-size: 0.92rem;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 0;
     transition: all 0.3s ease;
     display: flex;
     align-items: center;
@@ -566,7 +577,7 @@
 }
 
 /* Responsive Styles */
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
     .transporte-bottom-nav {
         display: none !important;
     }
@@ -593,7 +604,45 @@
 
 @media (max-width: 600px) {
     .transporte-layout {
-        padding-bottom: 70px;
+        padding-top: 92px;
+        padding-bottom: 108px;
+    }
+
+    .ferry-top-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.75rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .ferry-top-bar .transporte-route-chips {
+        flex: none;
+        width: 100%;
+    }
+
+    .ferry-actions-container {
+        width: 100%;
+    }
+
+    .ferry-precios-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .big-card, .right-card, .bottom-left-card, .info-card, .transporte-card {
+        flex: 1 1 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .big-card-actions {
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .transporte-prices-link, .transporte-reserve-link {
+        width: 100%;
+        justify-content: center;
     }
 
     .transporte-topbar {
@@ -605,7 +654,7 @@
     }
 
     .transporte-main {
-        padding: 0 0.8rem;
+        padding: 0 0.85rem;
     }
 
     .transporte-hero-title {
@@ -928,12 +977,26 @@
 
 @media (max-width: 600px) {
     .transporte-horario-row {
-        padding: 0.75rem 1rem;
-        gap: 0.75rem;
+        padding: 0.75rem 0.9rem;
+        gap: 0.55rem 0.75rem;
+        flex-wrap: wrap;
     }
     .transporte-row-hora {
         font-size: 1rem;
         min-width: 48px;
+    }
+    .transporte-row-info {
+        min-width: 140px;
+    }
+    .transporte-row-estado {
+        margin-left: auto;
+    }
+    .transporte-row-link {
+        padding: 0.35rem 0.65rem;
+        border: 1px solid rgba(232, 98, 26, 0.35);
+        border-radius: 999px;
+        font-size: 0.75rem;
+        color: #ff9b6a;
     }
     .transporte-horarios-title {
         font-size: 1.2rem;
@@ -1576,3 +1639,761 @@
 .transporte-servicio-tabs { display: none; }
 
 
+
+/* ── PI-07: Paradas, llegada, estado vacío y modal de mapa de bus ── */
+.bus-stops-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.5rem;
+}
+
+.bus-approx-badge {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #f3b584;
+    background: rgba(232, 98, 26, 0.14);
+    border: 1px solid rgba(232, 98, 26, 0.35);
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+}
+
+.bus-map-trigger-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: rgba(232, 98, 26, 0.16);
+    border: 1px solid rgba(232, 98, 26, 0.45);
+    color: #fff;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+}
+
+.bus-map-trigger-btn:hover {
+    background: #E8621A;
+    transform: translateY(-1px);
+}
+
+.transporte-row-llegada {
+    display: block;
+    font-size: 0.72rem;
+    color: #8f96a3;
+    font-weight: 500;
+    margin-top: 0.15rem;
+}
+
+.transporte-empty-state {
+    margin: 1.25rem 0 2rem;
+    padding: 2rem 1.25rem;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px dashed rgba(255, 255, 255, 0.12);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.65rem;
+    text-align: center;
+    color: #b4b9c3;
+}
+
+/* ── BusMapModal ── */
+.busmap-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.76);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    z-index: 2000;
+}
+
+.busmap-modal {
+    width: 100%;
+    max-width: 760px;
+    background: #16161b;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.busmap-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.9rem 1.1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.busmap-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: #fff;
+}
+
+.busmap-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+}
+.busmap-dot.origin { background: #E8621A; }
+.busmap-dot.dest { background: #22C55E; }
+
+.busmap-points-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    min-width: 0;
+    flex: 1 1 220px;
+}
+
+.busmap-point-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.busmap-point-name {
+    font-size: 0.78rem;
+    color: #e4e6eb;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.busmap-close {
+    background: rgba(255, 255, 255, 0.07);
+    border: none;
+    color: #ddd;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+.busmap-close:hover { background: rgba(232, 98, 26, 0.28); color: #fff; }
+
+.busmap-stops-bar {
+    padding: 0.55rem 1.1rem;
+    font-size: 0.76rem;
+    color: #c8ccd4;
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.busmap-approx-note {
+    color: #f3b584;
+}
+
+.busmap-map-wrapper {
+    position: relative;
+    width: 100%;
+    height: 380px;
+    background: #101014;
+}
+
+.busmap-state {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    color: #c8ccd4;
+    z-index: 2;
+    padding: 1rem;
+    text-align: center;
+}
+.busmap-state.error { color: #f3b584; }
+
+.busmap-spin {
+    animation: busmapSpin 0.9s linear infinite;
+    color: #E8621A;
+}
+@keyframes busmapSpin { to { transform: rotate(360deg); } }
+
+.busmap-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.8rem 1.1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.78rem;
+    color: #c8ccd4;
+}
+
+.busmap-legend, .busmap-stats {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    flex-wrap: wrap;
+}
+
+.busmap-legend-item, .busmap-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.busmap-legend-line {
+    width: 18px;
+    height: 3px;
+    border-radius: 2px;
+    display: inline-block;
+}
+.busmap-legend-line.orange { background: #E8621A; }
+.busmap-legend-line.blue.dashed {
+    background: repeating-linear-gradient(90deg, #4A90E2 0 5px, transparent 5px 8px);
+}
+.busmap-stat.orange { color: #ff9b6a; font-weight: 600; }
+.busmap-stat.blue { color: #8ec5ff; font-weight: 600; }
+
+@media (max-width: 600px) {
+    .busmap-map-wrapper {
+        height: 300px;
+    }
+}
+
+/* ── Buses simplificado e intuitivo ── */
+.bus-selector-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    margin-bottom: 1.25rem;
+}
+
+.bus-step-block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.bus-step-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.bus-step-label {
+    margin: 0;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.72);
+    text-transform: uppercase;
+}
+
+.bus-dest-row {
+    display: flex;
+    gap: 0.75rem;
+    overflow-x: auto;
+    padding-bottom: 0.35rem;
+    scrollbar-width: none;
+}
+.bus-dest-row::-webkit-scrollbar { display: none; }
+
+.bus-dest-card {
+    flex: 0 0 auto;
+    min-width: 150px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1.5px solid rgba(255, 255, 255, 0.09);
+    border-radius: 14px;
+    padding: 0.75rem 1rem;
+    text-align: left;
+    cursor: pointer;
+    color: #fff;
+    transition: all 0.2s;
+}
+.bus-dest-card:hover {
+    border-color: rgba(232, 98, 26, 0.5);
+}
+.bus-dest-card.active {
+    background: linear-gradient(135deg, #E8621A, #FF8C42);
+    border-color: transparent;
+    box-shadow: 0 4px 16px rgba(232, 98, 26, 0.35);
+}
+
+.bus-dest-title {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.9rem;
+    font-weight: 800;
+    margin-bottom: 0.25rem;
+}
+
+.bus-dest-meta {
+    font-size: 0.72rem;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.bus-route-pills {
+    display: flex;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+}
+
+.bus-route-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    max-width: 100%;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1.5px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.85);
+    border-radius: 14px;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s;
+}
+.bus-route-pill.active {
+    background: rgba(232, 98, 26, 0.18);
+    border-color: #E8621A;
+    color: #fff;
+}
+.bus-route-pill-main {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.bus-route-pill-code {
+    font-size: 0.7rem;
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffbe98;
+    flex-shrink: 0;
+}
+
+.bus-save-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #ddd;
+    padding: 0.32rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.bus-save-chip.saved {
+    background: rgba(232, 98, 26, 0.22);
+    border-color: #E8621A;
+    color: #fff;
+}
+
+.bus-summary-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.bus-next-card {
+    flex: none;
+    width: 100%;
+}
+
+.bus-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    border-color: rgba(232, 98, 26, 0.5);
+    background: rgba(232, 98, 26, 0.12);
+}
+
+.bus-tip-inline {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+    padding: 0.65rem 0.9rem;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    color: #b4b9c3;
+    font-size: 0.82rem;
+}
+
+/* ── Buscador superior estilo Uber ("¿A dónde vas?" + últimos 2 destinos) ── */
+.uber-bus-top {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-bottom: 1.35rem;
+}
+
+.uber-search-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: #232327;
+    border: 1.5px solid rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    padding: 0.8rem 1.1rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.uber-search-pill.focused {
+    border-color: rgba(232, 98, 26, 0.65);
+    box-shadow: 0 0 0 3px rgba(232, 98, 26, 0.14);
+}
+
+.uber-search-icon {
+    color: #fff;
+    flex-shrink: 0;
+    opacity: 0.88;
+}
+
+.uber-search-input {
+    flex: 1;
+    min-width: 0;
+    background: none;
+    border: none;
+    outline: none;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 600;
+    font-family: inherit;
+}
+
+.uber-search-input::placeholder {
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.uber-search-clear {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.1);
+    color: #ddd;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.uber-recents-card,
+.uber-search-dropdown {
+    background: #1d1d21;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 18px;
+    overflow: hidden;
+}
+
+.uber-bus-top.is-open {
+    position: relative;
+    z-index: 980;
+}
+
+.uber-search-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.62);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    z-index: 960;
+}
+
+.uber-bus-top.is-open .uber-search-panel {
+    position: fixed;
+    top: 72px;
+    left: 1rem;
+    right: 1rem;
+    max-width: 960px;
+    margin: 0 auto;
+    max-height: calc(100dvh - 150px);
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    z-index: 990;
+}
+
+.uber-bus-top.is-open .uber-search-sticky {
+    position: relative;
+    top: 0;
+    flex-shrink: 0;
+    background: #141417;
+    border-radius: 20px;
+    padding: 0.6rem;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.uber-bus-top.is-open .uber-search-dropdown {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    max-height: min(400px, 60dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72);
+    scrollbar-width: thin;
+    scrollbar-color: #3a3a40 transparent;
+}
+
+.uber-search-dropdown::-webkit-scrollbar {
+    width: 4px;
+}
+
+.uber-search-dropdown::-webkit-scrollbar-thumb {
+    background: #3a3a40;
+    border-radius: 2px;
+}
+
+.uber-recent-row {
+    width: 100%;
+    background: none;
+    border: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    padding: 0.85rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    text-align: left;
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.uber-recent-row:last-child {
+    border-bottom: none;
+}
+
+.uber-recent-row:hover {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.uber-recent-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.07);
+    color: rgba(255, 255, 255, 0.82);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.uber-recent-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+}
+
+.uber-recent-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.uber-recent-sub {
+    font-size: 0.76rem;
+    color: rgba(255, 255, 255, 0.5);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.uber-recent-arrow {
+    color: rgba(255, 255, 255, 0.35);
+    flex-shrink: 0;
+}
+
+.uber-search-empty {
+    padding: 1rem;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 0.88rem;
+}
+
+/* ── Tabla de horarios de buses ── */
+.bus-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 16px;
+    border: 1px solid rgba(232, 98, 26, 0.28);
+    background: #18181c;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.bus-schedule-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.84rem;
+}
+
+.bus-schedule-table thead th {
+    padding: 0.72rem 0.65rem;
+    font-size: 0.67rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #ffb88c;
+    background: linear-gradient(180deg, rgba(232, 98, 26, 0.2), rgba(232, 98, 26, 0.1));
+    border-bottom: 1.5px solid rgba(232, 98, 26, 0.42);
+    border-right: 1px solid rgba(255, 255, 255, 0.07);
+    white-space: nowrap;
+}
+
+.bus-schedule-table thead th:last-child,
+.bus-schedule-table tbody td:last-child {
+    border-right: none;
+}
+
+.bus-schedule-table tbody tr:nth-child(even) {
+    background: rgba(255, 255, 255, 0.025);
+}
+
+.bus-schedule-table tbody td {
+    padding: 0.72rem 0.65rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    border-right: 1px solid rgba(255, 255, 255, 0.05);
+    vertical-align: middle;
+}
+
+.bus-schedule-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.bus-schedule-table tbody tr.is-next {
+    background: rgba(232, 98, 26, 0.18);
+    box-shadow: inset 3.5px 0 0 #E8621A;
+}
+
+.bus-schedule-table tbody tr.is-past {
+    opacity: 0.44;
+}
+
+.bus-td-time {
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: #fff;
+    white-space: nowrap;
+}
+
+.bus-table-badge {
+    display: block;
+    width: fit-content;
+    margin: 0.22rem 0 0;
+    font-size: 0.6rem;
+    padding: 0.12rem 0.4rem;
+    line-height: 1.1;
+}
+
+.bus-td-arrival {
+    color: #d6dae2;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.bus-td-service {
+    display: block;
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.8rem;
+    line-height: 1.2;
+}
+
+.bus-td-operator {
+    display: block;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 0.69rem;
+    line-height: 1.2;
+    margin-top: 0.12rem;
+}
+
+.bus-td-status {
+    white-space: nowrap;
+    font-size: 0.78rem;
+}
+
+.bus-td-muted {
+    color: rgba(255, 255, 255, 0.3);
+}
+
+@media (max-width: 600px) {
+    .bus-schedule-table {
+        font-size: 0.76rem;
+    }
+    .bus-schedule-table thead th,
+    .bus-schedule-table tbody td {
+        padding: 0.56rem 0.45rem;
+    }
+    .bus-td-time {
+        font-size: 0.88rem;
+    }
+    .bus-td-service {
+        font-size: 0.75rem;
+    }
+    .bus-td-operator {
+        font-size: 0.64rem;
+    }
+    .bus-td-status {
+        font-size: 0.72rem;
+    }
+}
+
+/* ── Sticky del buscador + mini anuncio de doble toque ── */
+.uber-search-sticky {
+    position: sticky;
+    top: 74px;
+    z-index: 60;
+    background: linear-gradient(180deg, rgba(17, 17, 17, 0.98) 78%, rgba(17, 17, 17, 0) 100%);
+    padding: 0.25rem 0 0.45rem;
+}
+
+.uber-search-pill.primed {
+    border-color: rgba(232, 98, 26, 0.55);
+}
+
+.uber-doubletap-hint {
+    margin-top: 0.45rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 12px;
+    background: rgba(232, 98, 26, 0.16);
+    border: 1px solid rgba(232, 98, 26, 0.4);
+    color: #ffd3b6;
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-align: center;
+    animation: slideInDown 0.2s ease;
+}

@@ -1,5 +1,6 @@
 import { renovarSesion, limpiarSesion } from './sesionCorreo';
 import axios from 'axios';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { supabase } from '../lib/supabase';
 import { jwtDecode } from 'jwt-decode';
 import { origenApiMeaple } from './apiPublicada.js';
@@ -7,11 +8,87 @@ import { origenApiMeaple } from './apiPublicada.js';
 const envUrl = import.meta.env.VITE_API_URL || origenApiMeaple;
 // Nos aseguramos de que siempre tenga /api/v1 al final, por si en Vercel lo configuraron sin esa parte
 const BASE_URL = envUrl.endsWith('/api/v1') ? envUrl : `${envUrl.replace(/\/$/, '')}/api/v1`;
+
+async function capacitorHttpAdapter(config) {
+    if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+        return axios.getAdapter('xhr')(config);
+    }
+    if (config.signal?.aborted) {
+        throw new axios.CanceledError('canceled', axios.AxiosError.ERR_CANCELED, config);
+    }
+
+    const rawHeaders = config.headers?.toJSON ? config.headers.toJSON() : { ...(config.headers || {}) };
+    const headers = {};
+    for (const [key, value] of Object.entries(rawHeaders)) {
+        if (value === undefined || value === null) continue;
+        if (key.toLowerCase() === 'origin') continue;
+        headers[key] = String(value);
+    }
+
+    const contentType = headers['Content-Type'] || headers['content-type'] || '';
+    let payload = config.data;
+    if (typeof payload === 'string' && contentType.includes('application/json')) {
+        try {
+            payload = JSON.parse(payload);
+        } catch {
+            // Conservar texto original si no es JSON válido
+        }
+    }
+
+    const timeout = typeof config.timeout === 'number' && config.timeout > 0 ? config.timeout : 60000;
+    const url = axios.getUri(config);
+    const method = (config.method || 'GET').toUpperCase();
+
+    let nativeRes;
+    try {
+        nativeRes = await CapacitorHttp.request({
+            url,
+            method,
+            headers,
+            ...(payload !== undefined && method !== 'GET' && method !== 'HEAD' ? { data: payload } : {}),
+            connectTimeout: timeout,
+            readTimeout: timeout,
+        });
+    } catch (err) {
+        const msg = err?.message || 'Network Error';
+        const code = /timeout|timed out/i.test(msg) ? axios.AxiosError.ECONNABORTED : axios.AxiosError.ERR_NETWORK;
+        throw new axios.AxiosError(msg, code, config);
+    }
+
+    if (config.signal?.aborted) {
+        throw new axios.CanceledError('canceled', axios.AxiosError.ERR_CANCELED, config);
+    }
+
+    const axiosResponse = {
+        data: nativeRes.data,
+        status: nativeRes.status,
+        statusText: '',
+        headers: nativeRes.headers || {},
+        config,
+    };
+
+    const validateStatus = config.validateStatus || ((status) => status >= 200 && status < 300);
+    if (!validateStatus(axiosResponse.status)) {
+        throw new axios.AxiosError(
+            `Request failed with status code ${axiosResponse.status}`,
+            axiosResponse.status >= 500 ? axios.AxiosError.ERR_BAD_RESPONSE : axios.AxiosError.ERR_BAD_REQUEST,
+            config,
+            null,
+            axiosResponse
+        );
+    }
+
+    return axiosResponse;
+}
+
+const nativeAdapter = Capacitor.isNativePlatform() ? capacitorHttpAdapter : undefined;
+
 // Instancia pública (sin token)
 export default axios.create({
     baseURL: BASE_URL,
     headers: { 'Content-Type': 'application/json' },
     timeout: 60000,
+    ...(nativeAdapter ? { adapter: nativeAdapter } : {}),
 });
 
 // Instancia privada (con token automático)
@@ -19,6 +96,7 @@ export const axiosPrivate = axios.create({
     baseURL: BASE_URL,
     headers: { 'Content-Type': 'application/json' },
     timeout: 60000,
+    ...(nativeAdapter ? { adapter: nativeAdapter } : {}),
 });
 
 // ── Función auxiliar: obtiene el token más fresco posible ──

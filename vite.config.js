@@ -1,12 +1,15 @@
+import { env } from 'node:process'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+
+const isCapacitorBuild = env.CAPACITOR_BUILD === '1'
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
-    VitePWA({
+    !isCapacitorBuild && VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon-192.png', 'icon-512.png'],
       manifest: {
@@ -35,5 +38,5 @@ export default defineConfig({
         ]
       }
     })
-  ],
+  ].filter(Boolean),
 })

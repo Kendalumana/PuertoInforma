@@ -14,7 +14,21 @@ import axios from '../api/axios';
 import { supabase } from '../lib/supabase';
 import '../styles/Login.css';
 // [MODIFICACIÓN] Importación de íconos para el formulario y decoración
-import { User, Mail, Lock, Eye, EyeOff, BadgeCent, Sailboat } from 'lucide-react';
+import { User, Mail, Lock, Eye, EyeOff, BadgeCent, Sailboat, ArrowLeft } from 'lucide-react';
+
+function extraerMensajeError(err, fallback) {
+    const data = err?.response?.data;
+    if (typeof data === 'string' && data.trim()) return data;
+    if (data && typeof data === 'object') {
+        if (data.errors && typeof data.errors === 'object') {
+            const detalles = Object.values(data.errors).filter(v => typeof v === 'string' && v.trim());
+            if (detalles.length > 0) return detalles[0];
+        }
+        if (typeof data.message === 'string' && data.message.trim()) return data.message;
+        if (typeof data.mensaje === 'string' && data.mensaje.trim()) return data.mensaje;
+    }
+    return fallback;
+}
 
 function Registro() {
     const [pendiente, setPendiente] = useState('');
@@ -81,11 +95,9 @@ function Registro() {
             if (err.esEsperaServidor) {
                 setError(err.message);
             } else if (err.response?.status === 400) {
-                setError(err.response.data || 'Datos inválidos. Revisá el formulario.');
-            } else if (err.response?.data?.message) {
-                setError(err.response.data.message);
+                setError(extraerMensajeError(err, 'Datos inválidos. Revisá el formulario.'));
             } else {
-                setError('No se pudo crear la cuenta. Intentá de nuevo.');
+                setError(extraerMensajeError(err, 'No se pudo crear la cuenta. Intentá de nuevo.'));
             }
         } finally {
             setCargando(false);
@@ -102,6 +114,15 @@ function Registro() {
             <div className="registro-layout">
                 {/* Formulario (Columna Izquierda) */}
                 <div className="login-card">
+                    <div className="login-card-top-nav">
+                        <button
+                            type="button"
+                            className="login-back-link"
+                            onClick={() => navigate('/')}
+                        >
+                            <ArrowLeft size={14} /> Volver al mapa
+                        </button>
+                    </div>
 
                     <div className="login-logo">
                         <img src="/icon-192.png" alt="Meaple" className="login-logo-img" />

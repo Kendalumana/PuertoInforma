@@ -10,15 +10,17 @@
 /* ── Layout general ──────────────────────────────────────── */
 .noticias-page {
   min-height: 100vh;
-  height: 100vh;
-  overflow-y: auto;
+  min-height: 100dvh;
+  height: auto;
+  overflow-y: visible;
+  overflow-x: hidden;
   background: transparent;
   color: #fff;
   font-family: 'Inter', system-ui, sans-serif;
   display: flex;
   flex-direction: column;
-  padding-bottom: 3rem;
-  padding-top: 80px;
+  padding-bottom: 108px;
+  padding-top: 92px;
 }
 
 /* ── Header ──────────────────────────────────────────────── */

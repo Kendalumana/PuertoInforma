@@ -1,0 +1,13 @@
+{
+  "appId": "com.meaple.app",
+  "appName": "Meaple",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

@@ -168,6 +168,10 @@
 
 /* Texto clickeable del link */
 .login-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
   color: var(--naranja-texto);     /* #FF8C42 — 4.7:1 sobre --gris-oscuro, pasa WCAG AA */
   font-weight: 600;
   cursor: pointer;
@@ -490,8 +494,33 @@
 }
 
 .login-page {
+  min-height: 100vh;
   min-height: 100dvh;
-  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+.login-card-top-nav {
+  width: 100%;
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 0.5rem;
+}
+.login-back-link {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.85);
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+}
+.login-back-link:hover {
+  border-color: var(--naranja);
+  color: #fff;
 }
 .login-label-row {
   flex-wrap: wrap;
@@ -501,7 +530,11 @@
   overflow-wrap: anywhere;
 }
 @media (max-width: 480px) {
-  .login-page { padding-inline: .75rem; }
+  .login-page {
+    padding-inline: .75rem;
+    align-items: flex-start;
+    padding-top: 1.25rem;
+  }
   .login-card {
     padding: 1.5rem clamp(1rem, 5vw, 1.5rem);
     min-width: 0;

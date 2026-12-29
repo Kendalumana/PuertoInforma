@@ -94,9 +94,16 @@ function ProfileSidebar({
                 </div>
 
                 <div className="profile-stats-grid">
-                    <div className="stat-box">
+                    <div className="stat-box puntos-box">
                         <span className="stat-label">PUNTOS</span>
-                        <span className="stat-value">{perfil?.puntosTotales ?? perfil?.puntos ?? experiencia ?? 0}</span>
+                        <div className="puntos-stat-value-wrap">
+                            <img
+                                src="/moneda-faro.png"
+                                alt="Moneda de Puntarenas"
+                                className="puntos-stat-icon"
+                            />
+                            <span className="stat-value">{perfil?.puntosTotales ?? perfil?.puntos ?? experiencia ?? 0}</span>
+                        </div>
                     </div>
                     <div className="stat-box rango-box">
                         <span className="stat-label">RANGO</span>

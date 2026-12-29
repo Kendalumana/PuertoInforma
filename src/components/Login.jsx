@@ -5,6 +5,8 @@
 // ============================================================
 
 import { useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { Browser } from '@capacitor/browser';
 import { iniciarSesionCorreo } from '../api/sesionCorreo';
 import ConfirmarCorreo from './ConfirmarCorreo';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
@@ -18,11 +20,12 @@ function Login() {
     const [pendiente, setPendiente] = useState('');
     const [searchParams] = useSearchParams();
     const vieneDePerfil = searchParams.get('from') === 'perfil';
+    const googleError = searchParams.get('googleError') === '1';
 
     // ── Estado del formulario ──────────────────────────────
     const [email, setEmail] = useState('');       // valor del campo email
     const [password, setPassword] = useState('');       // valor del campo contraseña
-    const [error, setError] = useState('');       // mensaje de error visible
+    const [error, setError] = useState(() => googleError ? 'No se pudo completar el inicio de sesión con Google.' : '');       // mensaje de error visible
     const [cargando, setCargando] = useState(false);    // deshabilita el botón mientras espera
     const [showPassword, setShowPassword] = useState(false); // [MODIFICACIÓN] Estado para mostrar contraseña
 
@@ -79,6 +82,22 @@ function Login() {
     // ── Login con Google ───────────────────────────────────
     const handleGoogle = async () => {
         setError('');
+        if (Capacitor.isNativePlatform()) {
+            const { data, error } = await supabase.auth.signInWithOAuth({
+                provider: 'google',
+                options: {
+                    redirectTo: 'com.meaple.app://auth/callback',
+                    skipBrowserRedirect: true,
+                },
+            });
+            if (error || !data?.url) {
+                setError('No se pudo iniciar sesión con Google.');
+                return;
+            }
+            await Browser.open({ url: data.url });
+            return;
+        }
+
         const { error } = await supabase.auth.signInWithOAuth({
             provider: 'google',
             options: {

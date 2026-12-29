@@ -7,10 +7,15 @@
     "dev": "vite",
     "dev:supabase": "vite --config vite.supabase.config.js --mode supabase",
     "build": "vite build",
+    "build:apk": "node -e \"const { execSync } = require('child_process'); const env = { ...process.env, CAPACITOR_BUILD: '1' }; execSync('npx vite build --mode supabase', { stdio: 'inherit', env }); execSync('npx cap sync android', { stdio: 'inherit', env });\"",
     "lint": "eslint .",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/browser": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
     "@supabase/supabase-js": "^2.101.1",
     "axios": "^1.14.0",
     "jwt-decode": "^4.0.0",
@@ -21,6 +26,7 @@
     "react-router-dom": "^7.13.2"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
     "@eslint/js": "^9.39.1",
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",
