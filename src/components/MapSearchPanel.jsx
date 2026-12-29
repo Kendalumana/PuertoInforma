@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import LazyImage from './LazyImage';
 import { SkeletonList } from './Skeleton';
 
@@ -23,40 +24,68 @@ function MapSearchPanel({
     showFavorites,
     suggestions,
 }) {
+    const [exploring, setExploring] = useState(false);
+    const [suggesting, setSuggesting] = useState(false);
+    const results = useRef(null);
+    const hasFilters = Boolean(searchQuery || activeChip || showFavorites);
+
+    function explore(event) {
+        event.preventDefault();
+        setSuggesting(false);
+        setExploring(true);
+        requestAnimationFrame(() => results.current?.focus({ preventScroll: true }));
+    }
+
     return (
         <div className="immersive-left-panel">
-            <div className="immersive-search-wrapper">
+            <form className="immersive-search-wrapper" role="search" onSubmit={explore}
+                onBlur={event => {
+                    if (!event.currentTarget.contains(event.relatedTarget)) setSuggesting(false);
+                }}
+                onKeyDown={event => {
+                    if (event.key === 'Escape') setSuggesting(false);
+                }}>
                 <span className="search-icon">🔍</span>
                 <input
                     type="text"
-                    placeholder="Busca destinos, cultura o experiencias..."
+                    aria-label="Buscar lugares"
+                    placeholder="Buscar lugares"
                     className="immersive-search-input"
                     value={searchQuery}
-                    onChange={(event) => onSearchChange(event.target.value)}
+                    onFocus={() => setSuggesting(true)}
+                    onChange={(event) => {
+                        setSuggesting(true);
+                        setExploring(false);
+                        onSearchChange(event.target.value);
+                    }}
                 />
-                <button className="immersive-search-btn">Explorar</button>
+                <button type="submit" className="immersive-search-btn">Explorar</button>
 
-                {searchQuery.trim().length > 0 && suggestions.length > 0 && (
-                    <div className="immersive-suggestions" role="listbox" aria-label="Sugerencias de búsqueda">
+                {suggesting && searchQuery.trim().length > 0 && suggestions.length > 0 && (
+                    <div className="immersive-suggestions" role="group" aria-label="Sugerencias de búsqueda">
                         {suggestions.map((suggestion, index) => (
                             <button
                                 key={index}
-                                role="option"
+                                type="button"
                                 className="suggestion-item"
-                                onClick={() => onSuggestionClick(suggestion)}
-                                aria-selected={searchQuery === suggestion}
+                                onMouseDown={event => event.preventDefault()}
+                                onClick={() => {
+                                    setSuggesting(false);
+                                    onSuggestionClick(suggestion);
+                                    results.current?.focus({ preventScroll: true });
+                                }}
                             >
                                 🔍 {suggestion}
                             </button>
                         ))}
                     </div>
                 )}
-            </div>
+            </form>
 
             <div className="immersive-categories">
                 <button
                     className={`immersive-chip ${!activeChip ? 'active' : ''}`}
-                    onClick={onClearFilters}
+                    onClick={() => { setExploring(false); onClearFilters(); }}
                 >
                     Todos
                 </button>
@@ -108,11 +137,13 @@ function MapSearchPanel({
                 </div>
             )}
 
-            {(searchQuery || activeChip || showFavorites) && !selectedPlace && (
-                <div className="immersive-results-panel">
+            {(hasFilters || exploring) && !selectedPlace && (
+                <section className="immersive-results-panel" ref={results} tabIndex={-1} aria-label="Lugares encontrados">
                     <div className="results-header">
-                        <h2 className="results-title">Comercios encontrados</h2>
-                        <span className="results-count">{filteredPlaces.length}</span>
+                        <h2 className="results-title">Lugares</h2>
+                        <span className="results-count" aria-live="polite">{filteredPlaces.length}</span>
+                        <button type="button" className="close-results" aria-label="Cerrar resultados y limpiar filtros"
+                            onClick={() => { setExploring(false); onClearFilters(); }}>×</button>
                     </div>
                     {loading && (
                         <div className="results-list" style={{ padding: '1rem' }}>
@@ -124,12 +155,14 @@ function MapSearchPanel({
                             {filteredPlaces.length > 0 ? (
                                 <>
                                     {filteredPlaces.slice(0, resultadosVisibles).map(place => (
-                                        <button
+                                        <div
                                             key={place.id}
                                             className="result-card"
+                                        >
+                                            <button type="button" className="place-details"
                                             onClick={() => onPlaceClick(place)}
                                             aria-label={`Ver detalles de ${place.nombre}`}
-                                        >
+                                            />
                                             <button
                                                 className={`favorite-icon ${favorites.includes(place.id) ? 'active' : ''}`}
                                                 onClick={(event) => { event.stopPropagation(); onToggleFavorite(place.id, event); }}
@@ -153,7 +186,7 @@ function MapSearchPanel({
                                                     <span className="result-points">🏆 {place.puntosQueOtorga} pts</span>
                                                 </div>
                                             </div>
-                                        </button>
+                                        </div>
                                     ))}
                                     {filteredPlaces.length > resultadosVisibles && (
                                         <button className="results-ver-mas" onClick={onLoadMore}>
@@ -166,7 +199,7 @@ function MapSearchPanel({
                             )}
                         </div>
                     )}
-                </div>
+                </section>
             )}
         </div>
     );

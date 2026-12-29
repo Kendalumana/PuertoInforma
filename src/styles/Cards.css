@@ -5,6 +5,8 @@
 
 /* ── Encabezado de sección ── */
 .results-header {
+  padding-inline: .85rem .25rem;
+  gap: .65rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -15,7 +17,26 @@
   top: 0;
   background: var(--negro);
   padding-top: 0.25rem;
-  z-index: 5;
+  z-index: 12;
+}
+.close-results {
+  margin-left: auto;
+  width: 44px;
+  height: 44px;
+  font-size: 1.5rem;
+  background: transparent;
+  border: 0;
+  color: white;
+  cursor: pointer;
+}
+.result-card .place-details {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: transparent;
+  border: 0;
+  border-radius: inherit;
+  cursor: pointer;
 }
 
 .results-title {
@@ -95,6 +116,7 @@
 }
 
 .result-card-top {
+  flex-wrap: wrap;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -112,6 +134,9 @@
 }
 
 .result-category {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   background: var(--naranja);
   color: var(--blanco);
   padding: 0.15rem 0.45rem;
@@ -164,8 +189,8 @@
     position: absolute;
     top: 12px;
     right: 12px;
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     background: rgba(0, 0, 0, 0.6);
     backdrop-filter: blur(4px);
     border-radius: 50%;
@@ -186,4 +211,7 @@
 /* Corazón activo (rojo) */
 .result-card .favorite-icon.active {
     color: #ff4757;
+}
+@media (max-width: 767px) {
+  .result-card .favorite-icon { left: 14px; right: auto; top: 14px; }
 }
