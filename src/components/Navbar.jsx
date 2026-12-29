@@ -46,7 +46,7 @@ function Navbar({ onOpenAbout }) {
     const handleLogout = async () => {
         cerrar();
         limpiarSesion();
-        try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* sesiÃ³n local eliminada */ }
+        try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* sesión local eliminada */ }
         navigate('/login', { replace: true });
     };
 
@@ -70,11 +70,11 @@ function Navbar({ onOpenAbout }) {
             </>}
             {estaAutenticado ? (
                 <button type="button" className={clase + ' dropdown-logout'} onClick={handleLogout}>
-                    {compacto && <LogOut size={19} aria-hidden="true" />}Cerrar sesiÃ³n
+                    {compacto && <LogOut size={19} aria-hidden="true" />}Cerrar sesión
                 </button>
             ) : (
                 <Link to="/login" className={clase + ' nav-login'} onClick={cerrar}>
-                    {compacto && <LogIn size={19} aria-hidden="true" />}Iniciar sesiÃ³n
+                    {compacto && <LogIn size={19} aria-hidden="true" />}Iniciar sesión
                 </Link>
             )}
         </>;
@@ -97,12 +97,12 @@ function Navbar({ onOpenAbout }) {
                 <div className="menu-container" ref={menu}>
                     <button type="button" ref={boton} className="icon-btn profile-btn"
                         onClick={() => setMenuAbierto(!menuAbierto)}
-                        aria-label={menuAbierto ? 'Cerrar menÃº de navegaciÃ³n' : 'Abrir menÃº de navegaciÃ³n'}
+                        aria-label={menuAbierto ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'}
                         aria-expanded={menuAbierto}>
                         {menuAbierto ? <X size={23} /> : <Menu size={23} />}
                     </button>
                     {menuAbierto && (
-                        <nav className="dropdown-menu dropdown-menu-right" aria-label="MÃ¡s opciones">
+                        <nav className="dropdown-menu dropdown-menu-right" aria-label="Más opciones">
                             {opciones(true)}
                         </nav>
                     )}
