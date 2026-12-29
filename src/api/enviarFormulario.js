@@ -5,7 +5,7 @@ function errorConexion(message, cause) {
 }
 
 export async function enviarFormulario(client, path, data, onStatus) {
-  // Nginx sirve la API privada en el mismo origen. Solo Render necesita despertar.
+  // Comprobar la conexión antes de enviar datos a una API externa.
   if (client.defaults?.baseURL !== '/api/v1') {
     onStatus('Estamos conectando con Meaple. El servidor puede tardar hasta dos minutos en responder.');
     try {

@@ -42,7 +42,7 @@ function resolverEnlaceReservaFerry(origen, destino, enlaceActual) {
     return enlaceActual || '';
 }
 
-// Horarios de respaldo oficiales (evitan pantalla en blanco si el servidor de Render está dormido)
+// Horarios de respaldo oficiales (evitan pantalla en blanco si la API no responde)
 const FALLBACK_FERRY_HORARIOS = [
     { id: 'f-p-pq-1', origen: 'Puntarenas', destino: 'Paquera', horaSalida: '05:30:00', embarcacionNombre: 'Naviera Tambor', embarcacionTipo: 'Ferry Convencional', enlaceReserva: URL_QUICKPAY_PAQUERA, terminalNombre: 'Terminal Puntarenas' },
     { id: 'f-p-pq-2', origen: 'Puntarenas', destino: 'Paquera', horaSalida: '09:00:00', embarcacionNombre: 'Naviera Tambor', embarcacionTipo: 'Ferry Convencional', enlaceReserva: URL_QUICKPAY_PAQUERA, terminalNombre: 'Terminal Puntarenas' },

@@ -176,7 +176,7 @@ function PaginaPerfil() {
     setCargandoMisiones(true);
     setErrorMisiones(null);
     try {
-      // Rangos y misiones globales cargan directo de la BD pública de Render
+      // Rangos y misiones globales se consultan en la API pública
       const [resMisiones, resRangos, resPerfilMisiones, resHistorial, resVisitados] =
         await Promise.allSettled([
           axios.get('/mision'),

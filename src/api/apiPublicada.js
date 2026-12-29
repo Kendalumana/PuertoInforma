@@ -1,2 +1,2 @@
-// Mantener el dominio vigente hasta verificar el acceso público a la API de Meaple.
-export const apiRender = 'https://puertoinforma-backend.onrender.com'
+// Origen de producción compartido por Axios y el proxy de desarrollo con Supabase.
+export const origenApiMeaple = 'https://lacasablanca.tail808e8e.ts.net:8443'

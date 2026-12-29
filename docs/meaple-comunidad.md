@@ -24,7 +24,7 @@ Probar a 1440, 1024, 768, 390 y 360 px, con teclado y zoom. Evitar desplazamient
 
 ## Configuración y cambio de nombre
 
-1. En desarrollo copiar .env.example a .env.local. Configurar VITE_API_URL con la raíz de la API terminada en /api/v1. El valor predeterminado del código apunta al Render anterior. Usar una API de pruebas durante el desarrollo.
+1. En desarrollo copiar .env.example a .env.local. Configurar VITE_API_URL con la raíz de la API terminada en /api/v1. El valor predeterminado del código apunta a la API de producción en lacasablanca. Usar una API de pruebas durante el desarrollo.
 2. Configurar VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY del mismo proyecto que usa Java. VITE_WHATSAPP_NUMBER y VITE_MIBUS_URL corresponden a los enlaces de contacto y buses. Todo valor VITE_ es visible en el navegador. La subida propuesta pasa por Java y no requiere una clave privilegiada en React.
 3. Reiniciar Vite con npm run dev. Para Vercel definir los valores por entorno y recompilar. Verificar npm run build, el título, el manifiesto, el ícono instalado, el registro, la recuperación y el texto del contacto.
 4. Si se cambia de dominio, provisionar primero el nuevo destino HTTPS. Agregarlo a CORS, FRONTEND_URL, Site URL y redirecciones de Supabase, incluida /auth/callback. Revisar OAuth, correo, enlaces compartidos y reglas SPA. Probar ambos dominios antes de retirar el anterior. Un cambio de origen puede requerir volver a iniciar sesión e instalar la PWA.

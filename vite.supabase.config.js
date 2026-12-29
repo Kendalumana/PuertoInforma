@@ -2,11 +2,11 @@ import { defineConfig, loadEnv, mergeConfig } from 'vite'
 import { cwd } from 'node:process'
 import { Readable } from 'node:stream'
 import base from './vite.config.js'
-import { apiRender as api } from './src/api/apiPublicada.js'
+import { origenApiMeaple as api } from './src/api/apiPublicada.js'
 
 const origin = 'http://localhost:5174'
 
-// Solo el servidor de desarrollo reenvía las solicitudes de esta aplicación a Render.
+// Solo el servidor de desarrollo reenvía las solicitudes de esta aplicación a la API de producción.
 function apiPublicada(server) {
   server.middlewares.use(async (req, res, next) => {
     if (!req.url.startsWith('/api/v1/')) return next()
