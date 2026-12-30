@@ -1,0 +1,60 @@
+.guia-inicial {
+  position: fixed;
+  box-sizing: border-box;
+  width: min(380px, calc(100vw - 28px));
+  padding: 18px;
+  border-radius: 20px;
+  color: #fff;
+  background: radial-gradient(ellipse at top left, #41291f, #19191e 75%);
+  border: 1px solid #765039;
+  box-shadow: 0 14px 44px #0008;
+  text-align: left;
+  font-family: inherit;
+}
+dialog.guia-inicial { margin: auto; inset: 0; padding: 24px; }
+dialog.guia-inicial::backdrop { background: #07070bd1; }
+aside.guia-inicial {
+  z-index: 1500;
+  right: 16px;
+  bottom: calc(86px + env(safe-area-inset-bottom));
+  max-height: 42dvh;
+  overflow-y: auto;
+}
+.guia-inicial header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffb480;
+}
+.guia-inicial strong { color: #79e7bf; }
+.guia-inicial h2 { color: white; font-size: 18px; line-height: 1.2; margin: 0 0 6px; }
+dialog.guia-inicial h2 { font-size: 25px; }
+.guia-inicial p { margin: 0; color: #ebe4df; font-size: 14px; line-height: 1.45; }
+.guia-inicial button {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  color: #f1ece8;
+  background: transparent;
+  margin-left: auto;
+  padding: 10px 0;
+}
+.guia-inicial .guia-accion {
+  margin: 14px 0 0;
+  padding: 12px;
+  width: 100%;
+  background: #ff985a;
+  color: #24140e;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 12px;
+}
+.guia-progreso { display: flex; gap: 5px; margin: 6px 0 14px; }
+.guia-progreso i { height: 4px; border-radius: 4px; background: #ffffff26; flex: 1; }
+.guia-progreso .actual { background: #ff985a; }
+.guia-progreso .lista { background: #79e7bf; }
+@media (max-width: 540px) {
+  aside.guia-inicial { right: 14px; padding: 10px 15px 15px; }
+}

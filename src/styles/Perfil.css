@@ -336,12 +336,80 @@
   box-shadow: 0 0 18px rgba(245, 185, 66, 0.28);
 }
 
-.puntos-stat-icon {
-  width: 56px;
-  height: 56px;
-  object-fit: contain;
+.faro-vista {
+  font-size: 48px;
+  width: 1em;
+  height: 1em;
+  display: block;
+  perspective: 5em;
   flex-shrink: 0;
-  filter: drop-shadow(0 3px 8px rgba(245, 185, 66, 0.45));
+}
+
+.faro-ampliada {
+  font-size: 168px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.faro-modelo {
+  display: block;
+  position: relative;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 1.2s cubic-bezier(.22,.6,.22,1);
+  animation: faro-giro 1.65s ease-in-out;
+  pointer-events: none;
+}
+
+.faro-ampliada:active { cursor: grabbing; }
+.faro-ampliada[data-manual] .faro-modelo { animation: none; }
+.faro-ampliada:active .faro-modelo {
+  transition: none;
+}
+
+.faro-cara, .faro-canto {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.faro-canto {
+  background: linear-gradient(#744316, #ffdc85 25%, #ac702c 50%, #ffe4a0 65%, #694015);
+}
+
+.faro-canto:nth-child(even) { filter: brightness(.78); }
+
+/* El disco ocupa 259 de los 532 px de ancho del PNG transparente. */
+.faro-cara {
+  backface-visibility: hidden;
+  background: url('/moneda-faro.png') center / 205.4% auto no-repeat;
+  transform: translateZ(.04em);
+}
+
+.faro-reverso { transform: rotateY(180deg) translateZ(.04em); }
+
+.faro-ayuda {
+  color: #ead7b4;
+  font-size: .8rem;
+  margin: 0 0 .85rem;
+}
+
+@keyframes faro-giro {
+  from { transform: rotateY(-360deg); }
+  to { transform: rotateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faro-modelo, .perfil-collectible-stage.coin {
+    animation: none;
+    transition: none;
+  }
 }
 
 .rango-box {
@@ -1507,6 +1575,37 @@
 }
 
 /* ── Diseño minimalista de misiones ── */
+.mission-group--facil { --mission-color: #64e2af; }
+.mission-group--media { --mission-color: #80caff; }
+.mission-group--dificil { --mission-color: #ffc16b; }
+.mission-group--experta { --mission-color: #d5a5ff; }
+
+.mission-group + .mission-group {
+  margin-top: 1.6rem;
+}
+
+.mission-group-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
+  margin: 0 0 0.65rem;
+  color: var(--mission-color);
+  font-size: 1rem;
+}
+
+.mission-group-heading span {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #c1c1ca;
+}
+
+.mission-group .mission-min-icon:not(.is-done),
+.mission-group .mission-min-xp {
+  color: var(--mission-color);
+  background: color-mix(in srgb, var(--mission-color) 12%, transparent);
+}
+
 .missions-minimal-list {
   display: flex;
   flex-direction: column;
@@ -1537,7 +1636,7 @@
 
 .mission-min-card:hover,
 .mission-min-card:focus-visible {
-  border-color: rgba(232, 98, 26, 0.5);
+  border-color: var(--mission-color);
   background: rgba(36, 33, 32, 0.95);
   outline: none;
 }

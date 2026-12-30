@@ -1,3 +1,4 @@
+import { accionGuia } from '../api/guia';
 import { useEffect, useState, useRef, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import L from 'leaflet';
@@ -375,6 +376,7 @@ function MapaView() {
     const handleSuggestionClick = (suggestion) => handleSearchChange(suggestion);
 
     const handleCategoryToggle = (categoryId) => {
+        if (activeChip !== categoryId) accionGuia('mapa_filtro_categoria', categoryId);
         setActiveChip(activeChip === categoryId ? "" : categoryId);
         setResultadosVisibles(20);
     };

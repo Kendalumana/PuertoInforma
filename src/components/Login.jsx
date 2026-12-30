@@ -1,3 +1,4 @@
+import { activarGuia } from '../api/guia';
 // ============================================================
 // Login.jsx — Pantalla de inicio de sesión de Meaple
 // FLUJO: email + contraseña → POST /usuario/login → guarda token
@@ -57,6 +58,7 @@ function Login() {
             }
 
             await iniciarSesionCorreo(supabase.auth, tokenRecibido, data?.correo || email.trim(), data?.refreshToken);
+            if (data?.primerIngreso) activarGuia();
             navigate(vieneDePerfil ? '/perfil' : '/');
 
         } catch (err) {

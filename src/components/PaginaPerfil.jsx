@@ -1,6 +1,7 @@
+import { accionGuia } from '../api/guia';
 import { jwtDecode } from 'jwt-decode';
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import axios, { axiosPrivate } from '../api/axios';
 import { subirImagenStorage } from '../utils/subirImagen';
@@ -24,7 +25,7 @@ const RANGOS_FALLBACK = [
   {
     id: 1,
     nivel: 1,
-    nombre: 'Recien Llegado (Cangrejo)',
+    nombre: 'Recién Llegado (Cangrejo)',
     animal: 'Cangrejo',
     puntosRequeridos: 0,
     urlIcono: 'https://bikhrlcljursgwuqereh.supabase.co/storage/v1/object/public/rangos/cangrejo-removebg-preview.png',
@@ -60,7 +61,7 @@ const RANGOS_FALLBACK = [
   {
     id: 5,
     nivel: 5,
-    nombre: 'Enbajador (Cocodrilo)',
+    nombre: 'Embajador (Cocodrilo)',
     animal: 'Cocodrilo',
     puntosRequeridos: 1000,
     urlIcono: 'https://bikhrlcljursgwuqereh.supabase.co/storage/v1/object/public/rangos/cocodrilo-removebg-preview.png',
@@ -94,6 +95,7 @@ function mensajeError(err) {
 
 function PaginaPerfil() {
   const navigate = useNavigate();
+  const { key: visita } = useLocation();
 
   const [avatarTipo, setAvatarTipo] = useState('prediseñado');
   const [avatarSeleccionado, setAvatarSeleccionado] = useState(1);
@@ -108,7 +110,7 @@ function PaginaPerfil() {
   const [nivelesMisiones, setNivelesMisiones] = useState(null);
   const [perfilMisiones, setPerfilMisiones] = useState([]);
   const [historial, setHistorial] = useState([]);
-  const [rangos, setRangos] = useState([]);
+  const [rangos, setRangos] = useState(RANGOS_FALLBACK);
   const [sitiosVisitados, setSitiosVisitados] = useState([]);
 
   // Estados separados para carga/error del perfil completo vs. solo misiones
@@ -151,6 +153,7 @@ function PaginaPerfil() {
         const datosPerfil = resPerfil.data;
         setPerfil(datosPerfil);
         setPerfilId(datosPerfil.id);
+        accionGuia('perfil_ver', undefined, resolvedUserId);
 
         if (datosPerfil.avatarTipo && datosPerfil.avatarValor) {
           if (datosPerfil.avatarTipo === 'emoji') {
@@ -174,7 +177,7 @@ function PaginaPerfil() {
     }
 
     cargarPerfil();
-  }, [navigate, intentoPerfil]);
+  }, [navigate, intentoPerfil, visita]);
 
   // ── Carga de misiones — separada del perfil para poder reintentar ──
   const cargarMisiones = useCallback(async (pid) => {
@@ -200,7 +203,13 @@ function PaginaPerfil() {
       }
 
       if (resRangos.status === 'fulfilled' && (resRangos.value.data || []).length > 0) {
-        setRangos(resRangos.value.data);
+        setRangos(resRangos.value.data.map(rango => {
+          if (rango.urlIcono) return rango;
+          const nombre = (rango.animal || rango.nombre || '').toLowerCase();
+          const pin = RANGOS_FALLBACK.find(r => nombre.includes(r.animal.toLowerCase()))
+            ?? RANGOS_FALLBACK.find(r => r.nivel === rango.nivel);
+          return { ...rango, urlIcono: pin?.urlIcono };
+        }));
       } else {
         setRangos(RANGOS_FALLBACK);
       }
@@ -223,6 +232,17 @@ function PaginaPerfil() {
       cargarMisiones(perfilId);
     }
   }, [perfilId, reintento, cargarMisiones]);
+
+  useEffect(() => {
+    function actualizar({ detail }) {
+      if (detail.id !== userId) return;
+      const { experienciaXp, puntosTotales } = detail;
+      setPerfil(prev => prev && { ...prev, experienciaXp, puntosTotales });
+      setReintento(n => n + 1);
+    }
+    window.addEventListener('meaple:premio', actualizar);
+    return () => window.removeEventListener('meaple:premio', actualizar);
+  }, [userId]);
 
   const calcularPorcentajeXP = () => {
     const xp = perfil?.experienciaXp ?? 0;
@@ -248,6 +268,7 @@ function PaginaPerfil() {
     }
     try {
       await guardarAvatar('emoji', id.toString(), resolvedId);
+      accionGuia('perfil_avatar', undefined, resolvedId);
     } catch {
       setAvatarError('No se pudo guardar el avatar. Reintentá.');
     } finally {
@@ -271,6 +292,7 @@ function PaginaPerfil() {
         maxDim: 512,
       });
       await guardarAvatar('imagen', publicUrl, resolvedId);
+      accionGuia('perfil_avatar', undefined, resolvedId);
       setAvatarImagen(publicUrl);
       setAvatarTipo('subido');
       setMostrarSelector(false);
@@ -447,6 +469,7 @@ function PaginaPerfil() {
           {/* ── Lista de misiones ── */}
           {!cargandoMisiones && !errorMisiones && (
             <MissionList
+              rangos={rangos}
               misiones={misiones}
               perfilMisiones={perfilMisiones}
               tabActiva={tabActiva}
