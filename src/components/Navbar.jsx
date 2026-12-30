@@ -1,11 +1,12 @@
 import { limpiarSesion } from '../api/sesionCorreo';
 import { createElement, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Bus, Info, LogIn, LogOut, Menu, Newspaper, Ship, UserRound, X } from 'lucide-react';
+import { ArrowLeft, Bus, Info, LogIn, LogOut, Menu, Newspaper, Ship, UserRound, Users, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import AboutModal from './AboutModal';
 
 const enlaces = [
+    ['/comunidad', 'Comunidad', Users],
     ['/noticias', 'Noticias y Eventos', Newspaper],
     ['/ferry', 'Ferry', Ship],
     ['/buses', 'Buses', Bus],

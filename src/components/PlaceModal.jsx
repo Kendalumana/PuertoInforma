@@ -1,7 +1,9 @@
 import { useState, useRef, useCallback } from 'react';
-import { MapPin, Phone, MessageCircle, Map, Award, ArrowLeft, Heart, Clock, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { MapPin, Phone, MessageCircle, Map, Award, ArrowLeft, Heart, Clock, X, Users } from 'lucide-react';
 
 function PlaceModal({ place, onClose }) {
+    const navigate = useNavigate();
     const [isFavorite, setIsFavorite] = useState(() => {
         try {
             const favorites = JSON.parse(localStorage.getItem('favoritos') || '[]');
@@ -246,6 +248,17 @@ function PlaceModal({ place, onClose }) {
                                 onClick={() => openInMaps(place.latitud, place.longitud)}
                             >
                                 CÓMO LLEGAR
+                            </button>
+                            <button
+                                className="aesthetic-btn-secondary"
+                                aria-label="Ver en Comunidad"
+                                title="Ver o publicar en Comunidad"
+                                onClick={() => {
+                                    onClose?.();
+                                    navigate(`/comunidad?lugar=${place.id}`);
+                                }}
+                            >
+                                <Users size={20} />
                             </button>
                             {place.telefono ? (
                                 <button className="aesthetic-btn-secondary" onClick={() => sendWhatsApp(place.telefono, place.nombre)} aria-label="WhatsApp">

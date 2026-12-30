@@ -22,8 +22,9 @@ import ResetPassword from './components/ResetPassword';
 const MapaView       = lazy(() => import('./components/MapaView'));
 import PaginaPerfil from './components/PaginaPerfil';
 const PaginaBuses    = lazy(() => import('./components/PaginaBuses'));
-const PaginaFerry    = lazy(() => import('./components/PaginaFerry'));
-const PaginaNoticias = lazy(() => import('./components/PaginaNoticias'));
+const PaginaFerry     = lazy(() => import('./components/PaginaFerry'));
+const PaginaNoticias  = lazy(() => import('./components/PaginaNoticias'));
+const PaginaComunidad = lazy(() => import('./components/PaginaComunidad'));
 
 // ── Pantalla de carga mientras el chunk se descarga ──
 function PantallaCarga() {
@@ -205,6 +206,8 @@ function App() {
                     <Route path="/buses"    element={<PaginaBuses />} />
                     <Route path="/ferry"    element={<PaginaFerry />} />
                     <Route path="/noticias" element={<PaginaNoticias />} />
+                    <Route path="/comunidad" element={<PaginaComunidad />} />
+                    <Route path="/comunidad/:id" element={<PaginaComunidad />} />
 
                     {/* Rutas protegidas — requieren sesión obligatoria */}
                     <Route path="/perfil"   element={<RutaProtegida><PaginaPerfil /></RutaProtegida>} />

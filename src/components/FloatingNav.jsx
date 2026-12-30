@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { Bus, Home, Newspaper, Ship, UserRound } from 'lucide-react';
 
-const RUTAS_CON_DOCK = ['/', '/buses', '/ferry', '/noticias', '/perfil'];
+const RUTAS_CON_DOCK = ['/', '/buses', '/ferry', '/noticias', '/comunidad', '/perfil'];
 
 const ITEMS = [
     { to: '/', label: 'Inicio', Icon: Home },
@@ -66,7 +66,8 @@ function FloatingNav() {
         };
     }, []);
 
-    if (!RUTAS_CON_DOCK.includes(pathname) || tecladoActivo) {
+    const rutaConDock = RUTAS_CON_DOCK.includes(pathname) || pathname.startsWith('/comunidad/');
+    if (!rutaConDock || tecladoActivo) {
         return null;
     }
 
