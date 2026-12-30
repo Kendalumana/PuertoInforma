@@ -1,6 +1,9 @@
 import { renovarSesion, limpiarSesion } from './api/sesionCorreo';
 import { supabase } from './lib/supabase';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { App as CapApp } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
+import { Component, lazy, Suspense, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { jwtDecode } from 'jwt-decode';
 import './styles/Index.css';
@@ -8,6 +11,7 @@ import './styles/Index.css';
 // ── Carga inmediata: Login y Registro son las rutas de entrada ──
 import Login from './components/Login';
 import Navbar from './components/Navbar';
+import FloatingNav from './components/FloatingNav';
 import Registro from './components/Registro';
 import AuthCallback from './components/AuthCallback';
 import ForgotPassword from './components/ForgotPassword';
@@ -18,8 +22,9 @@ import ResetPassword from './components/ResetPassword';
 const MapaView       = lazy(() => import('./components/MapaView'));
 import PaginaPerfil from './components/PaginaPerfil';
 const PaginaBuses    = lazy(() => import('./components/PaginaBuses'));
-const PaginaFerry    = lazy(() => import('./components/PaginaFerry'));
-const PaginaNoticias = lazy(() => import('./components/PaginaNoticias'));
+const PaginaFerry     = lazy(() => import('./components/PaginaFerry'));
+const PaginaNoticias  = lazy(() => import('./components/PaginaNoticias'));
+const PaginaComunidad = lazy(() => import('./components/PaginaComunidad'));
 
 // ── Pantalla de carga mientras el chunk se descarga ──
 function PantallaCarga() {
@@ -76,6 +81,64 @@ function RutaProtegida({ children }) {
     return children;
 }
 
+class ErrorBoundary extends Component {
+    constructor(props) {
+        super(props);
+        this.state = { hasError: false };
+    }
+
+    static getDerivedStateFromError() {
+        return { hasError: true };
+    }
+
+    componentDidCatch(error) {
+        console.error('[App ErrorBoundary]', error);
+    }
+
+    render() {
+        if (!this.state.hasError) return this.props.children;
+        return (
+            <div style={{
+                minHeight: '100vh',
+                background: '#1A1A1A',
+                color: '#fff',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '2rem',
+                textAlign: 'center',
+                gap: '1rem',
+            }}>
+                <h2 style={{ margin: 0, fontSize: '1.25rem' }}>Algo salió mal al cargar esta pantalla</h2>
+                <p style={{ margin: 0, color: '#aaa', maxWidth: 320, fontSize: '0.9rem' }}>
+                    Intentá recargar o volvé al mapa principal.
+                </p>
+                <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            this.setState({ hasError: false });
+                            window.location.href = '/';
+                        }}
+                        style={{
+                            background: '#E8621A',
+                            color: '#fff',
+                            border: 'none',
+                            padding: '0.7rem 1.25rem',
+                            borderRadius: '12px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                        }}
+                    >
+                        Volver al mapa
+                    </button>
+                </div>
+            </div>
+        );
+    }
+}
+
 function App() {
     const navigate = useNavigate();
 
@@ -85,28 +148,75 @@ function App() {
         return () => window.removeEventListener('sesion-expirada', volverAlLogin);
     }, [navigate]);
 
+    useEffect(() => {
+        if (!Capacitor.isNativePlatform()) return undefined;
+        const listenerPromise = CapApp.addListener('appUrlOpen', async ({ url }) => {
+            if (!url || !url.startsWith('com.meaple.app://auth')) return;
+            await Browser.close().catch(() => {});
+
+            try {
+                const parsed = new URL(url);
+                const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+                const errorOAuth = parsed.searchParams.get('error_description')
+                    || parsed.searchParams.get('error')
+                    || hashParams.get('error_description')
+                    || hashParams.get('error');
+
+                if (errorOAuth) {
+                    navigate('/login?googleError=1', { replace: true });
+                    return;
+                }
+
+                const code = parsed.searchParams.get('code');
+                const accessToken = hashParams.get('access_token');
+                const refreshToken = hashParams.get('refresh_token');
+
+                if (code) {
+                    await supabase.auth.exchangeCodeForSession(code);
+                } else if (accessToken && refreshToken) {
+                    await supabase.auth.setSession({
+                        access_token: accessToken,
+                        refresh_token: refreshToken,
+                    });
+                }
+                navigate('/auth/callback', { replace: true });
+            } catch {
+                navigate('/login?googleError=1', { replace: true });
+            }
+        });
+
+        return () => {
+            listenerPromise.then((handle) => handle.remove()).catch(() => {});
+        };
+    }, [navigate]);
+
     return (
-        <Suspense fallback={<PantallaCarga />}>
-            <Routes>
-                {/* Rutas públicas — sin lazy, carga inmediata */}
-                <Route path="/login"         element={<Login />} />
-                <Route path="/registro"      element={<Registro />} />
-                <Route path="/auth/callback" element={<AuthCallback />} />
-                <Route path="/recuperar-clave" element={<ForgotPassword />} />
-                <Route path="/restablecer-clave" element={<ResetPassword />} />
+        <ErrorBoundary>
+            <Suspense fallback={<PantallaCarga />}>
+                <Routes>
+                    {/* Rutas públicas — sin lazy, carga inmediata */}
+                    <Route path="/login"         element={<Login />} />
+                    <Route path="/registro"      element={<Registro />} />
+                    <Route path="/auth/callback" element={<AuthCallback />} />
+                    <Route path="/recuperar-clave" element={<ForgotPassword />} />
+                    <Route path="/restablecer-clave" element={<ResetPassword />} />
 
-                {/* Rutas de consulta pública — abiertas para visitantes y turistas */}
-                <Route path="/"         element={<MapaView />} />
-                <Route path="/buses"    element={<PaginaBuses />} />
-                <Route path="/ferry"    element={<PaginaFerry />} />
-                <Route path="/noticias" element={<PaginaNoticias />} />
+                    {/* Rutas de consulta pública — abiertas para visitantes y turistas */}
+                    <Route path="/"         element={<MapaView />} />
+                    <Route path="/buses"    element={<PaginaBuses />} />
+                    <Route path="/ferry"    element={<PaginaFerry />} />
+                    <Route path="/noticias" element={<PaginaNoticias />} />
+                    <Route path="/comunidad" element={<PaginaComunidad />} />
+                    <Route path="/comunidad/:id" element={<PaginaComunidad />} />
 
-                {/* Rutas protegidas — requieren sesión obligatoria */}
-                <Route path="/perfil"   element={<RutaProtegida><PaginaPerfil /></RutaProtegida>} />
+                    {/* Rutas protegidas — requieren sesión obligatoria */}
+                    <Route path="/perfil"   element={<RutaProtegida><PaginaPerfil /></RutaProtegida>} />
 
-                <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-        </Suspense>
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+            </Suspense>
+            <FloatingNav />
+        </ErrorBoundary>
     );
 }
 

@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { Lock, X } from 'lucide-react';
 import { ObtenerLogoRango } from './AnimalLogos';
 
 const roles = {
@@ -18,6 +20,7 @@ function ProfileSidebar({
     historial,
     isAvatarSaving,
     onSelectAvatar,
+    onUploadAvatar,
     onToggleAvatarSelector,
     perfil,
     rangoActual,
@@ -28,6 +31,14 @@ function ProfileSidebar({
     xpMaximo,
     xpPorcentaje,
 }) {
+    const [monedaAbierta, setMonedaAbierta] = useState(false);
+    const [rangoDetalle, setRangoDetalle] = useState(null);
+
+    const puntosActuales = perfil?.puntosTotales ?? perfil?.puntos ?? experiencia ?? 0;
+
+    const rangosOrdenados = [...rangos].sort((a, b) => a.puntosRequeridos - b.puntosRequeridos);
+    const siguienteRango = rangosOrdenados.find(r => r.puntosRequeridos > experiencia) || null;
+
     const nombreUsuario = perfil?.nombreUsuario
         ?? perfil?.nombre
         ?? localStorage.getItem('nombreUsuario')
@@ -77,10 +88,21 @@ function ProfileSidebar({
                                 ))}
                             </div>
                             <div className="avatar-upload-section">
-                                <span className="avatar-upload-btn" style={{ cursor: 'not-allowed', opacity: 0.6 }}>
-                                    📷 Subir foto (Próximamente)
-                                </span>
-                                <p className="avatar-upload-hint">Pronto podrás subir tu propia foto.</p>
+                                <label className="avatar-upload-btn" style={{ cursor: isAvatarSaving ? 'wait' : 'pointer' }}>
+                                    {isAvatarSaving ? '⏳ Subiendo foto...' : '📷 Subir mi foto'}
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        disabled={isAvatarSaving}
+                                        style={{ display: 'none' }}
+                                        onChange={(e) => {
+                                            const file = e.target.files?.[0];
+                                            e.target.value = '';
+                                            if (file && onUploadAvatar) onUploadAvatar(file);
+                                        }}
+                                    />
+                                </label>
+                                <p className="avatar-upload-hint">Elegí una foto de tu galería o cámara (máx. 5 MB).</p>
                             </div>
                             {avatarError && <p className="avatar-error-msg">⚠️ {avatarError}</p>}
                         </div>
@@ -94,21 +116,44 @@ function ProfileSidebar({
                 </div>
 
                 <div className="profile-stats-grid">
-                    <div className="stat-box">
+                    <button
+                        type="button"
+                        className="stat-box puntos-box stat-box-interactive"
+                        onClick={() => setMonedaAbierta(true)}
+                        aria-label="Ver moneda de Puntarenas en grande"
+                    >
                         <span className="stat-label">PUNTOS</span>
-                        <span className="stat-value">{perfil?.puntosTotales ?? perfil?.puntos ?? experiencia ?? 0}</span>
-                    </div>
-                    <div className="stat-box rango-box">
+                        <div className="puntos-stat-value-wrap">
+                            <span className="puntos-coin-ring">
+                                <img
+                                    src="/moneda-faro.png"
+                                    alt="Moneda de Puntarenas"
+                                    className="puntos-stat-icon"
+                                />
+                            </span>
+                            <span className="stat-value">{puntosActuales}</span>
+                        </div>
+                        <span className="stat-tap-hint">Tocá para ver</span>
+                    </button>
+                    <button
+                        type="button"
+                        className="stat-box rango-box stat-box-interactive"
+                        onClick={() => rangoActual && setRangoDetalle(rangoActual)}
+                        aria-label="Ver detalle de tu rango actual"
+                    >
                         <span className="stat-label">RANGO</span>
                         {rangoActual?.urlIcono ? (
-                            <img src={rangoActual.urlIcono} alt={rangoActual.nombre} className="rango-stat-icon" />
+                            <span className="rango-coin-ring">
+                                <img src={rangoActual.urlIcono} alt={rangoActual.nombre} className="rango-stat-icon" />
+                            </span>
                         ) : (
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                <ObtenerLogoRango animal={rangoActual?.animal || rangoActual?.nombre || 'cangrejo'} size={28} />
+                            <div className="rango-coin-ring">
+                                <ObtenerLogoRango animal={rangoActual?.animal || rangoActual?.nombre || 'cangrejo'} size={44} />
                             </div>
                         )}
-                        <span className="rango-stat-name">{rangoActual?.nombre?.split('(')[0]?.trim() ?? 'Recien Llegado'}</span>
-                    </div>
+                        <span className="rango-stat-name">{rangoActual?.nombre?.split('(')[0]?.trim() ?? 'Recién Llegado'}</span>
+                        <span className="stat-tap-hint">Tocá para ver</span>
+                    </button>
                 </div>
 
                 <div className="xp-container">
@@ -124,21 +169,54 @@ function ProfileSidebar({
 
             <div className="badges-card">
                 <h3 className="badges-title">🏆 Tu Progreso de Rango</h3>
-                <div className="badges-grid">
-                    {[...rangos].sort((a, b) => a.puntosRequeridos - b.puntosRequeridos).map(rango => {
+                {siguienteRango && (
+                    <p className="badges-next-hint">
+                        Te faltan <strong>{Math.max(0, siguienteRango.puntosRequeridos - experiencia)} XP</strong> para alcanzar{' '}
+                        <span>{siguienteRango.nombre.split('(')[0].trim()}</span>.
+                    </p>
+                )}
+                <div className="rangos-showcase-grid">
+                    {rangosOrdenados.map(rango => {
                         const desbloqueado = experiencia >= rango.puntosRequeridos;
+                        const esActual = rangoActual?.id === rango.id;
+                        const faltan = Math.max(0, rango.puntosRequeridos - experiencia);
+                        const nombreCorto = rango.nombre?.split('(')[0]?.trim() || 'Rango';
+                        const progresoRango = rango.puntosRequeridos > 0
+                            ? Math.min(100, Math.round((experiencia / rango.puntosRequeridos) * 100))
+                            : 100;
+
                         return (
-                            <div
+                            <button
                                 key={rango.id}
-                                className={`badge-icon ${desbloqueado ? 'unlocked' : 'locked'}`}
-                                title={`${rango.nombre} (${rango.animal || ''}) — ${rango.puntosRequeridos} XP`}
+                                type="button"
+                                className={`rango-showcase-card ${desbloqueado ? 'unlocked' : 'locked'}${esActual ? ' current' : ''}`}
+                                onClick={() => setRangoDetalle(rango)}
+                                aria-label={`${nombreCorto} — ${rango.puntosRequeridos} XP`}
                             >
-                                {rango.urlIcono ? (
-                                    <img src={rango.urlIcono} alt={rango.nombre} />
-                                ) : (
-                                    <ObtenerLogoRango animal={rango.animal || rango.nombre} size={30} />
+                                {esActual && <span className="rango-current-pill">ACTUAL</span>}
+                                {!desbloqueado && (
+                                    <span className="rango-lock-badge" aria-hidden="true">
+                                        <Lock size={12} />
+                                    </span>
                                 )}
-                            </div>
+                                <div className="rango-medal-wrap">
+                                    {rango.urlIcono ? (
+                                        <img src={rango.urlIcono} alt={rango.nombre} />
+                                    ) : (
+                                        <ObtenerLogoRango animal={rango.animal || rango.nombre} size={52} />
+                                    )}
+                                </div>
+                                <span className="rango-card-name">{nombreCorto}</span>
+                                {rango.animal && <span className="rango-card-animal">{rango.animal}</span>}
+                                <span className="rango-card-xp">
+                                    {desbloqueado ? `${rango.puntosRequeridos} XP` : `Faltan ${faltan} XP`}
+                                </span>
+                                {!desbloqueado && (
+                                    <div className="rango-mini-bar">
+                                        <div className="rango-mini-bar-fill" style={{ width: `${progresoRango}%` }} />
+                                    </div>
+                                )}
+                            </button>
                         );
                     })}
                 </div>
@@ -178,6 +256,64 @@ function ProfileSidebar({
                     {sitiosVisitados.length > 6 && <p className="perfil-sitios-mas">+{sitiosVisitados.length - 6} más</p>}
                 </div>
             )}
+
+            {monedaAbierta && (
+                <div className="perfil-collectible-backdrop" role="dialog" aria-modal="true" aria-label="Moneda El Faro" onClick={() => setMonedaAbierta(false)}>
+                    <div className="perfil-collectible-modal" onClick={e => e.stopPropagation()}>
+                        <button type="button" className="perfil-collectible-close" onClick={() => setMonedaAbierta(false)} aria-label="Cerrar">
+                            <X size={18} />
+                        </button>
+                        <div className="perfil-collectible-stage coin">
+                            <img src="/moneda-faro.png" alt="Moneda El Faro — Provincia de Puntarenas" className="perfil-collectible-img" />
+                        </div>
+                        <span className="perfil-collectible-tag">MONEDA OFICIAL</span>
+                        <h3 className="perfil-collectible-title">El Faro · Puntarenas</h3>
+                        <p className="perfil-collectible-balance">{puntosActuales} puntos</p>
+                        <p className="perfil-collectible-desc">
+                            Completá misiones y explorá lugares del puerto para acumular puntos y desbloquear nuevos rangos.
+                        </p>
+                    </div>
+                </div>
+            )}
+
+            {rangoDetalle && (() => {
+                const desbloqueado = experiencia >= rangoDetalle.puntosRequeridos;
+                const faltan = Math.max(0, rangoDetalle.puntosRequeridos - experiencia);
+                const pct = rangoDetalle.puntosRequeridos > 0
+                    ? Math.min(100, Math.round((experiencia / rangoDetalle.puntosRequeridos) * 100))
+                    : 100;
+                return (
+                    <div className="perfil-collectible-backdrop" role="dialog" aria-modal="true" aria-label={rangoDetalle.nombre} onClick={() => setRangoDetalle(null)}>
+                        <div className="perfil-collectible-modal" onClick={e => e.stopPropagation()}>
+                            <button type="button" className="perfil-collectible-close" onClick={() => setRangoDetalle(null)} aria-label="Cerrar">
+                                <X size={18} />
+                            </button>
+                            <div className={`perfil-collectible-stage rango${desbloqueado ? ' unlocked' : ' locked'}`}>
+                                {rangoDetalle.urlIcono ? (
+                                    <img src={rangoDetalle.urlIcono} alt={rangoDetalle.nombre} className="perfil-collectible-img" />
+                                ) : (
+                                    <ObtenerLogoRango animal={rangoDetalle.animal || rangoDetalle.nombre} size={130} />
+                                )}
+                            </div>
+                            <span className="perfil-collectible-tag">
+                                {desbloqueado ? 'RANGO DESBLOQUEADO' : `META · ${rangoDetalle.puntosRequeridos} XP`}
+                            </span>
+                            <h3 className="perfil-collectible-title">{rangoDetalle.nombre?.split('(')[0]?.trim() || rangoDetalle.nombre}</h3>
+                            {rangoDetalle.animal && <p className="perfil-collectible-animal">{rangoDetalle.animal}</p>}
+                            {rangoDetalle.descripcion && <p className="perfil-collectible-desc">{rangoDetalle.descripcion}</p>}
+                            <div className="xp-container" style={{ marginTop: '0.75rem' }}>
+                                <div className="xp-header">
+                                    <span className="xp-title">{desbloqueado ? 'Completado' : `Te faltan ${faltan} XP`}</span>
+                                    <span className="xp-numbers">{pct}%</span>
+                                </div>
+                                <div className="xp-barra">
+                                    <div className="xp-relleno" style={{ width: `${pct}%` }} />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            })()}
         </aside>
     );
 }

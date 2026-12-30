@@ -1,8 +1,10 @@
 import { useState, useRef } from 'react';
-import { X, Camera, QrCode, CheckCircle2, Award, Image as ImageIcon, Trash2, Sparkles, AlertCircle } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { X, Camera, QrCode, CheckCircle2, Award, Image as ImageIcon, Trash2, Sparkles, AlertCircle, Users } from 'lucide-react';
 import { useEventoMision } from '../hooks/useEventoMision';
 
 function MisionModal({ mision, onClose, onMisionCompletada, soloConsulta = false }) {
+    const navigate = useNavigate();
     const { reportarEvento } = useEventoMision();
     const [fotoTomada, setFotoTomada] = useState(null);
     const [qrEscaneado, setQrEscaneado] = useState(null);
@@ -82,7 +84,7 @@ function MisionModal({ mision, onClose, onMisionCompletada, soloConsulta = false
 
             setTimeout(() => {
                 onClose();
-            }, 1800);
+            }, 3500);
         } finally {
             setCompletando(false);
         }
@@ -479,6 +481,37 @@ function MisionModal({ mision, onClose, onMisionCompletada, soloConsulta = false
                     }}>
                         🎉 {mensajeExito}
                     </div>
+                )}
+
+                {(completada || mensajeExito) && (
+                    <button
+                        type="button"
+                        onClick={() => {
+                            const params = new URLSearchParams({ publicar: '1' });
+                            if (mision.id) params.set('mision', String(mision.id));
+                            if (mision.titulo) params.set('titulo', mision.titulo);
+                            onClose?.();
+                            navigate(`/comunidad?${params.toString()}`);
+                        }}
+                        style={{
+                            width: '100%',
+                            padding: '0.8rem',
+                            marginBottom: '0.75rem',
+                            background: 'rgba(232, 98, 26, 0.16)',
+                            border: '1px solid rgba(232, 98, 26, 0.5)',
+                            borderRadius: '14px',
+                            color: '#ffb88c',
+                            fontWeight: 700,
+                            fontSize: '0.9rem',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '0.45rem'
+                        }}
+                    >
+                        <Users size={16} /> Publicar en Comunidad
+                    </button>
                 )}
 
                 {/* Botón de acción: solo para misiones que ameritan evidencia de Foto/QR. Se elimina 'Marcar como Completada' manual */}

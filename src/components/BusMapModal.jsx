@@ -11,16 +11,6 @@ L.Icon.Default.mergeOptions({
     shadowUrl:     'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
 });
 
-function escapeHtml(value) {
-    return String(value ?? '').replace(/[&<>"']/g, char => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;',
-    }[char]));
-}
-
 function createPopup(title, text) {
     const wrapper = document.createElement('div');
     const strong = document.createElement('strong');
@@ -31,33 +21,22 @@ function createPopup(title, text) {
     return wrapper;
 }
 
-// Icono personalizado naranja para origen/destino de la ruta del bus
-function createBusIcon(color = '#E8621A', label = '') {
-    const safeLabel = escapeHtml(label);
+// Punto de color limpio para origen/destino de la ruta (sin texto flotante sobre el mapa)
+function createBusDotIcon(color = '#E8621A') {
     return L.divIcon({
         className: '',
         html: `
             <div style="
-                width:36px; height:36px;
+                width:18px; height:18px;
                 background:${color};
-                border:3px solid white;
-                border-radius:50% 50% 50% 4px;
-                transform:rotate(-45deg);
-                box-shadow:0 3px 12px rgba(0,0,0,0.5);
-                display:flex; align-items:center; justify-content:center;
-            ">
-                <div style="transform:rotate(45deg); color:white; font-size:14px;">🚌</div>
-            </div>
-            ${label ? `<div style="
-                position:absolute; top:40px; left:50%; transform:translateX(-50%);
-                background:rgba(20,20,30,0.9); color:white; font-size:10px;
-                padding:2px 6px; border-radius:4px; white-space:nowrap;
-                font-family:sans-serif; font-weight:600; letter-spacing:0.3px;
-            ">${safeLabel}</div>` : ''}
+                border:3px solid #ffffff;
+                border-radius:50%;
+                box-shadow:0 2px 10px rgba(0,0,0,0.55);
+            "></div>
         `,
-        iconSize: [36, 36],
-        iconAnchor: [18, 36],
-        popupAnchor: [0, -40],
+        iconSize: [18, 18],
+        iconAnchor: [9, 9],
+        popupAnchor: [0, -12],
     });
 }
 
@@ -133,12 +112,12 @@ function BusMapModal({ ruta, onClose }) {
 
         L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-        // Marcadores de origen y destino de la ruta
-        const mOrigen  = L.marker([origenCoords.lat,  origenCoords.lng],  { icon: createBusIcon('#E8621A', ruta.lugarOrigen?.nombre  || 'Origen')  }).addTo(map);
-        const mDestino = L.marker([destinoCoords.lat, destinoCoords.lng], { icon: createBusIcon('#22C55E', ruta.lugarDestino?.nombre || 'Destino') }).addTo(map);
+        // Marcadores simples de color para origen y destino (al tocarlos muestran qué lugar es)
+        const mOrigen  = L.marker([origenCoords.lat,  origenCoords.lng],  { icon: createBusDotIcon('#E8621A') }).addTo(map);
+        const mDestino = L.marker([destinoCoords.lat, destinoCoords.lng], { icon: createBusDotIcon('#22C55E') }).addTo(map);
 
-        mOrigen.bindPopup(createPopup('🚌 Origen', ruta.lugarOrigen?.nombre || ''));
-        mDestino.bindPopup(createPopup('📍 Destino', ruta.lugarDestino?.nombre || ''));
+        mOrigen.bindPopup(createPopup('Origen', ruta.lugarOrigen?.nombre || 'Origen'));
+        mDestino.bindPopup(createPopup('Destino', ruta.lugarDestino?.nombre || 'Destino'));
 
         // Intentar obtener ubicación del usuario y trazar ruta desde ahí
         const dibujarRuta = async (userPos) => {
@@ -228,20 +207,10 @@ function BusMapModal({ ruta, onClose }) {
         <div className="busmap-overlay" onClick={onClose}>
             <div className="busmap-modal" onClick={e => e.stopPropagation()}>
 
-                {/* ── Header ── */}
+                {/* ── Header compacto ── */}
                 <div className="busmap-header">
-                    <div className="busmap-header-info">
-                        <span className="busmap-route-label">
-                            <span className="busmap-dot origin"></span>
-                            {origen}
-                        </span>
-                        <span className="busmap-arrow">→</span>
-                        <span className="busmap-route-label">
-                            <span className="busmap-dot dest"></span>
-                            {destino}
-                        </span>
-                    </div>
-                    <button className="busmap-close" onClick={onClose}>
+                    <span className="busmap-title">Mapa de la ruta</span>
+                    <button className="busmap-close" onClick={onClose} aria-label="Cerrar mapa">
                         <X size={20} />
                     </button>
                 </div>
@@ -266,35 +235,33 @@ function BusMapModal({ ruta, onClose }) {
                     />
                 </div>
 
-                {/* ── Info barra inferior ── */}
-                {estado === 'ok' && (
-                    <div className="busmap-footer">
-                        <div className="busmap-legend">
-                            <span className="busmap-legend-item">
-                                <span className="busmap-legend-line orange"></span>
-                                Ruta del bus
-                            </span>
-                            <span className="busmap-legend-item">
-                                <span className="busmap-legend-line blue dashed"></span>
-                                Tu camino
+                {/* ── Leyenda de puntos por color e info ── */}
+                <div className="busmap-footer">
+                    <div className="busmap-points-legend">
+                        <span className="busmap-point-item" title={origen}>
+                            <span className="busmap-dot origin"></span>
+                            <span className="busmap-point-name">{origen}</span>
+                        </span>
+                        <span className="busmap-point-item" title={destino}>
+                            <span className="busmap-dot dest"></span>
+                            <span className="busmap-point-name">{destino}</span>
+                        </span>
+                    </div>
+                    {estado === 'ok' && info && (
+                        <div className="busmap-stats">
+                            {info.userDist && (
+                                <span className="busmap-stat blue">
+                                    <Navigation size={13} />
+                                    {info.userDur} min · {info.userDist} km hasta parada
+                                </span>
+                            )}
+                            <span className="busmap-stat orange">
+                                <MapPin size={13} />
+                                {info.durMin} min · {info.distKm} km
                             </span>
                         </div>
-                        {info && (
-                            <div className="busmap-stats">
-                                {info.userDist && (
-                                    <span className="busmap-stat blue">
-                                        <Navigation size={13} />
-                                        {info.userDur} min · {info.userDist} km hasta parada
-                                    </span>
-                                )}
-                                <span className="busmap-stat orange">
-                                    <MapPin size={13} />
-                                    Ruta: {info.durMin} min · {info.distKm} km
-                                </span>
-                            </div>
-                        )}
-                    </div>
-                )}
+                    )}
+                </div>
             </div>
         </div>
     );

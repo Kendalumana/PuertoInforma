@@ -1,17 +1,17 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
-    Search, Clock,
-    Info, Compass, Ship, Ticket, Bookmark, BookmarkCheck,
-    Bell, User, Map, ExternalLink
+    Clock,
+    Info, Ship, Ticket, Bookmark,
+    ExternalLink
 } from 'lucide-react';
-import { axiosPrivate } from '../api/axios';
+import axios from '../api/axios';
 import '../styles/Transporte.css';
 import Navbar from './Navbar';
 import ReservationLink from './ReservationLink';
 import TransportDayTabs from './TransportDayTabs';
 import FerryRouteSelector from './FerryRouteSelector';
 import FerryScheduleList from './FerryScheduleList';
+import { obtenerAhoraCostaRica } from '../utils/busHelpers';
 
 // ═══════════════════════════════════════════════════════════
 // URLS DE RESERVAS Y TARIFAS
@@ -80,11 +80,10 @@ function horaEnMinutos(hora) {
     return h * 60 + (m || 0);
 }
 
-/** Minutos que faltan hasta esa hora (negativo = ya pasó) */
+/** Minutos que faltan hasta esa hora (negativo = ya pasó) en hora oficial de Costa Rica */
 function minutosHasta(horaSalida) {
-    const ahora = new Date();
-    const ahoraMin = ahora.getHours() * 60 + ahora.getMinutes();
-    return horaEnMinutos(horaSalida) - ahoraMin;
+    const ahoraCR = obtenerAhoraCostaRica();
+    return horaEnMinutos(horaSalida) - ahoraCR.minutosDesdeMedianoche;
 }
 
 /** "HH:MM:SS" → "HH:MM" */
@@ -171,8 +170,7 @@ function FerrySkeletonGrid() {
 // COMPONENTE PRINCIPAL
 // ═══════════════════════════════════════════════════════════
 function PaginaFerry() {
-    const navigate = useNavigate();
-    const [activeTab, setActiveTab] = useState('SCHEDULES');
+    const [mostrarGuardados, setMostrarGuardados] = useState(false);
     const [activeRoute, setActiveRoute] = useState('');
     const [tabDia, setTabDia] = useState('hoy');           // A-I3: 'hoy' | 'manana'
     const [busquedaFerry] = useState(''); // A-I1
@@ -187,10 +185,10 @@ function PaginaFerry() {
     const [error, setError] = useState(null);
     const [reintento, setReintento] = useState(0);
 
-    // Reloj vivo — recalcula "próxima salida" cada minuto
-    const [, setAhora] = useState(new Date());
+    // Reloj vivo — recalcula "próxima salida" en hora de Costa Rica
+    const [ahora, setAhora] = useState(() => obtenerAhoraCostaRica());
     useEffect(() => {
-        const t = setInterval(() => setAhora(new Date()), 30000);
+        const t = setInterval(() => setAhora(obtenerAhoraCostaRica()), 30000);
         return () => clearInterval(t);
     }, []);
 
@@ -211,7 +209,7 @@ function PaginaFerry() {
             setLoading(true);
             setError(null);
         });
-        axiosPrivate.get('/ferry')
+        axios.get('/ferry')
             .then(res => {
                 if (controller.signal.aborted) return;
                 const data = Array.isArray(res.data) ? res.data : [];
@@ -278,8 +276,8 @@ function PaginaFerry() {
     // ── Próximas salidas (futuras) — A-I3: en MAÑANA todas son "próximas"
     const proximasSalidas = useMemo(() => {
         if (tabDia === 'manana') return horariosFiltrados;
-        return horariosFiltrados.filter(h => minutosHasta(h.horaSalida) >= 0);
-    }, [horariosFiltrados, tabDia]);
+        return horariosFiltrados.filter(h => horaEnMinutos(h.horaSalida) - ahora.minutosDesdeMedianoche >= 0);
+    }, [horariosFiltrados, tabDia, ahora]);
 
     // Siguiente salida (big card)
     const siguiente = proximasSalidas[0] || null;
@@ -287,18 +285,21 @@ function PaginaFerry() {
     const ultima = horariosFiltrados[horariosFiltrados.length - 1] || null;
 
     // Minutos restantes para la siguiente salida
-    const minsRestantes = siguiente ? minutosHasta(siguiente.horaSalida) : null;
+    const minsRestantes = siguiente && tabDia === 'hoy'
+        ? horaEnMinutos(siguiente.horaSalida) - ahora.minutosDesdeMedianoche
+        : null;
     const textoRestante = minsRestantes !== null ? formatearRestante(minsRestantes) : null;
 
     // ── Estado vivo de la big card ─────────────────────────
     const estadoBigCard = (() => {
         if (!siguiente) return { badge: 'SIN SALIDAS', badgeClass: 'badge-gray' };
+        if (tabDia === 'manana') return { badge: 'MAÑANA', badgeClass: 'badge-green' };
         if (minsRestantes <= 10) return { badge: 'ABORDANDO', badgeClass: 'badge-orange' };
         return { badge: 'EN HORARIO', badgeClass: 'badge-green' };
     })();
 
     // ── Abordaje estimado ──────────────────────────────────
-    const abordajeMin = siguiente ? Math.max(0, minsRestantes - 10) : null;
+    const abordajeMin = minsRestantes !== null ? Math.max(0, minsRestantes - 10) : null;
 
     return (
         <div className="app-wrapper immersive-layout transporte-layout">
@@ -340,11 +341,48 @@ function PaginaFerry() {
 
                 {/* ── Tabs HOY / MAÑANA — A-I3 ── */}
                 {!loading && !error && (
-                    <TransportDayTabs
-                        className="transporte-dia-tabs"
-                        day={tabDia}
-                        onDayChange={setTabDia}
-                    />
+                    <div className="transporte-filtros-row">
+                        <TransportDayTabs
+                            className="transporte-dia-tabs"
+                            day={tabDia}
+                            onDayChange={setTabDia}
+                        />
+                        {ferrySaved.length > 0 && (
+                            <button
+                                type="button"
+                                className={`bus-save-chip${mostrarGuardados ? ' saved' : ''}`}
+                                onClick={() => setMostrarGuardados(v => !v)}
+                            >
+                                <Bookmark size={14} /> Guardadas ({ferrySaved.length})
+                            </button>
+                        )}
+                    </div>
+                )}
+
+                {mostrarGuardados && ferrySaved.length > 0 && (
+                    <div className="transporte-saved-panel" style={{ padding: 0, marginBottom: '1.25rem' }}>
+                        <div className="transporte-saved-list">
+                            {ferrySaved.map(r => {
+                                const [orig, dest] = r.split(' → ');
+                                const hsFiltrados = horarios
+                                    .filter(h => h.origen === orig && h.destino === dest)
+                                    .sort((a, b) => horaEnMinutos(a.horaSalida) - horaEnMinutos(b.horaSalida));
+                                const proxima = hsFiltrados.find(h => horaEnMinutos(h.horaSalida) - ahora.minutosDesdeMedianoche >= 0);
+                                return (
+                                    <div key={r} className="transporte-saved-item" onClick={() => { setActiveRoute(r); setMostrarGuardados(false); }}>
+                                        <div className="transporte-saved-route">{r}</div>
+                                        <div className="transporte-saved-next">
+                                            {proxima
+                                                ? <><span className="transporte-row-restante">{formatHora(proxima.horaSalida)}</span><span style={{ color: '#888', fontSize: '0.8rem', marginLeft: '6px' }}>{formatearRestante(horaEnMinutos(proxima.horaSalida) - ahora.minutosDesdeMedianoche)}</span></>
+                                                : <span style={{ color: '#555', fontSize: '0.85rem' }}>Sin salidas hoy</span>
+                                            }
+                                        </div>
+                                        <button className="transporte-saved-remove" onClick={e => { e.stopPropagation(); toggleFerrySaved(r); }}>✕</button>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
                 )}
 
                 {/* Section Header */}
@@ -537,66 +575,6 @@ function PaginaFerry() {
                 )}
 
             </main>
-
-            {/* ── Panel GUARDADOS — A-N2 ── */}
-            {activeTab === 'SAVED' && (
-                <div className="transporte-saved-panel">
-                    <h3 className="transporte-saved-title">⚓ Rutas Guardadas</h3>
-                    {ferrySaved.length === 0 ? (
-                        <div className="transporte-saved-empty">
-                            <Ship size={40} style={{ opacity: 0.3 }} />
-                            <p>Guardá rutas tocando el 🔖 en los chips de arriba.</p>
-                        </div>
-                    ) : (
-                        <div className="transporte-saved-list">
-                            {ferrySaved.map(r => {
-                                const [orig, dest] = r.split(' → ');
-                                const hsFiltrados = horarios
-                                    .filter(h => h.origen === orig && h.destino === dest)
-                                    .sort((a, b) => horaEnMinutos(a.horaSalida) - horaEnMinutos(b.horaSalida));
-                                const proxima = hsFiltrados.find(h => minutosHasta(h.horaSalida) >= 0);
-                                return (
-                                    <div key={r} className="transporte-saved-item" onClick={() => { setActiveRoute(r); setActiveTab('SCHEDULES'); }}>
-                                        <div className="transporte-saved-route">{r}</div>
-                                        <div className="transporte-saved-next">
-                                            {proxima
-                                                ? <><span className="transporte-row-restante">{formatHora(proxima.horaSalida)}</span><span style={{ color: '#888', fontSize: '0.8rem', marginLeft: '6px' }}>{formatearRestante(minutosHasta(proxima.horaSalida))}</span></>
-                                                : <span style={{ color: '#555', fontSize: '0.85rem' }}>Sin salidas hoy</span>
-                                            }
-                                        </div>
-                                        <button className="transporte-saved-remove" onClick={e => { e.stopPropagation(); toggleFerrySaved(r); }}>✕</button>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    )}
-                </div>
-            )}
-
-            {/* Bottom Tab Bar — Mobile solo */}
-            <nav className="transporte-bottom-nav">
-                <button
-                    className={`nav-item ${activeTab === 'EXPLORE' ? 'active' : ''}`}
-                    onClick={() => { setActiveTab('EXPLORE'); navigate('/'); }}
-                >
-                    <Map size={24} />
-                    <span>RUTAS</span>
-                </button>
-                <button
-                    className={`nav-item ${activeTab === 'SCHEDULES' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('SCHEDULES')}
-                >
-                    <Ship size={24} />
-                    <span>HORARIOS</span>
-                </button>
-                <button
-                    className={`nav-item ${activeTab === 'SAVED' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('SAVED')}
-                >
-                    {ferrySaved.length > 0 ? <BookmarkCheck size={24} /> : <Bookmark size={24} />}
-                    <span>FAVORITOS</span>
-                </button>
-            </nav>
         </div>
     );
 }

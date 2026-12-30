@@ -296,7 +296,7 @@ function MapaView() {
     }, [allPlaces, searchQuery, activeChip, favorites, showFavorites]);
 
     useEffect(() => {
-        if (!map || filteredPlaces.length === 0) return;
+        if (!map) return;
         markersLayer.current.clearLayers();
         filteredPlaces.forEach(p => {
             const color = categoryColors[p.categoria?.id] || '#E8621A';

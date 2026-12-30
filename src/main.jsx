@@ -1,8 +1,15 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import App from "./App.jsx"; 
-import "./styles/Index.css"; 
+import { Capacitor } from "@capacitor/core";
+import App from "./App.jsx";
+import "./styles/Index.css";
 import { BrowserRouter } from "react-router-dom";
+
+if (Capacitor.isNativePlatform() && "serviceWorker" in navigator) {
+  navigator.serviceWorker.getRegistrations().then((regs) => {
+    regs.forEach((reg) => reg.unregister().catch(() => {}));
+  }).catch(() => {});
+}
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

@@ -151,6 +151,7 @@
 
 /* ── PANEL IZQUIERDO FLOTANTE (BUSCADOR Y CHIPS) ─────────── */
 .immersive-left-panel {
+  max-height: calc(100dvh - 110px - env(safe-area-inset-bottom));
   position: absolute;
   top: 90px;
   left: 2rem;
@@ -167,6 +168,8 @@
 }
 
 .immersive-search-wrapper {
+  z-index: 2;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   background: rgba(45, 45, 45, 0.6);
@@ -189,6 +192,7 @@
   color: rgba(255, 255, 255, 0.5);
 }
 .immersive-search-input {
+  min-width: 0;
   flex: 1;
   background: transparent;
   border: none;
@@ -200,8 +204,9 @@
   color: rgba(255, 255, 255, 0.4);
 }
 .immersive-search-btn {
+  min-height: 44px;
   background: linear-gradient(135deg, #E8621A, #FF9B6A);
-  color: #FFF;
+  color: #24150d;
   border: none;
   padding: 0.6rem 1.2rem;
   border-radius: 8px;
@@ -217,6 +222,7 @@
 }
 
 .immersive-suggestions {
+  max-height: 40dvh;
   position: absolute;
   top: 110%;
   left: 0;
@@ -226,8 +232,19 @@
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
-  overflow: hidden;
+  overflow-y: auto;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+.immersive-suggestions .suggestion-item {
+  width: 100%;
+  text-align: left;
+  background-color: #262626;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+.immersive-left-panel button:focus-visible {
+  outline: 2px solid #ffb48c;
+  outline-offset: -3px;
 }
 
 .btn-back {
@@ -256,6 +273,7 @@
 }
 
 .immersive-categories {
+  flex-shrink: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -287,6 +305,8 @@
 
 /* ── RESULTADOS FLOTANTES ────────────────────────────────── */
 .immersive-results-panel {
+  min-height: 0;
+  overscroll-behavior: contain;
   background: rgba(26, 26, 26, 0.75);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -591,6 +611,20 @@
     padding: 0.4rem 0.75rem;
     font-size: 0.75rem;
   }
+}
+
+@media (max-width: 768px), (max-height: 600px) {
+  .immersive-left-panel { gap: .5rem; }
+  .immersive-categories {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+  .immersive-chip { flex-shrink: 0; min-height: 44px; }
+  .immersive-search-input { font-size: 16px; }
+  .immersive-search-btn { min-width: 44px; min-height: 44px; font-size: .875rem; }
+  .immersive-search-btn::after { content: none; }
 }
 
 @media (max-width: 400px) {

@@ -1,107 +1,30 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
-    Search, Clock,
-    Info, Compass, Bus, Ticket, Bookmark, BookmarkCheck, MapPin,
-    Bell, User, Map, Navigation, Zap, GitBranch, ArrowRight, X
+    Search, Clock, ChevronRight,
+    Info, Bus, Bookmark, MapPin,
+    Map, Navigation, Zap, GitBranch, X
 } from 'lucide-react';
-import { axiosPrivate } from '../api/axios';
+import axios from '../api/axios';
 import '../styles/Transporte.css';
 import Navbar from './Navbar';
 import BusDestinationSelector from './BusDestinationSelector';
+import BusMapModal from './BusMapModal';
 import ReservationLink from './ReservationLink';
 import TransportDayTabs from './TransportDayTabs';
-
-// ═══════════════════════════════════════════════════════════
-// HELPERS DE TIEMPO REAL Y FECHAS
-// ═══════════════════════════════════════════════════════════
-
-const DIA_ORDEN = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO'];
-const DIA_NUM   = Object.fromEntries(DIA_ORDEN.map((d, i) => [d, i]));
-const MIBUS_RESERVATION_URL = import.meta.env.VITE_MIBUS_URL || 'https://mibus.cr/';
-const EXTERNAL_RESERVATION_RULES = [
-    {
-        tipo: 'directo',
-        paradas: ['puntarenas', 'san jose'],
-        url: MIBUS_RESERVATION_URL,
-    },
-];
-
-function normalizarRuta(nombre) {
-    return (nombre || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .trim();
-}
-
-function resumirRuta(nombre, tipoHorario) {
-    const texto = (nombre || '').replace(/\s+/g, ' ').trim();
-    const codigo = texto.match(/ruta\s*\d+/i)?.[0]
-        .replace(/\s+/g, ' ')
-        .replace(/^ruta/i, 'Ruta') || 'Ruta';
-    const textoNormalizado = normalizarRuta(texto);
-
-    let servicio = tipoHorario === 'DIRECTO' ? 'Directo' : 'Con paradas';
-    if (textoNormalizado.includes('costa')) servicio = 'Por la costa';
-    else if (textoNormalizado.includes('directo')) servicio = 'Directo';
-    else if (textoNormalizado.includes('indirecto')) servicio = 'Con paradas';
-
-    return { codigo, servicio };
-}
-
-function obtenerEnlaceReservaExterno({ origen, destino, tipo }) {
-    const paradasRuta = [normalizarRuta(origen), normalizarRuta(destino)];
-    const regla = EXTERNAL_RESERVATION_RULES.find(({ tipo: tipoRegla, paradas }) =>
-        normalizarRuta(tipo) === tipoRegla
-        && paradas.every(parada => paradasRuta.some(nombre => nombre.includes(parada)))
-    );
-
-    return regla?.url || '';
-}
-
-function normalizarDia(dia) {
-    if (!dia) return '';
-    return dia.toUpperCase().trim()
-        .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-}
-
-function correEnDia(horario, diaNum) {
-    const inicio = DIA_NUM[normalizarDia(horario.diaInicio)] ?? 1;
-    const fin    = DIA_NUM[normalizarDia(horario.diaFin)]    ?? 5;
-    if (inicio <= fin) return diaNum >= inicio && diaNum <= fin;
-    return diaNum >= inicio || diaNum <= fin;
-}
-
-/** "HH:MM:SS" o "HH:MM" → minutos desde medianoche */
-function horaEnMinutos(hora) {
-    if (!hora) return -1;
-    const [h, m] = hora.split(':').map(Number);
-    return h * 60 + (m || 0);
-}
-
-/** Minutos que faltan hasta esa hora (negativo = ya pasó) */
-function minutosHasta(horaSalida) {
-    const ahora = new Date();
-    const ahoraMin = ahora.getHours() * 60 + ahora.getMinutes();
-    return horaEnMinutos(horaSalida) - ahoraMin;
-}
-
-/** "HH:MM:SS" → "HH:MM" */
-function formatHora(hora) {
-    if (!hora) return '--:--';
-    return hora.substring(0, 5);
-}
-
-/** Minutos → texto legible */
-function formatearRestante(min) {
-    if (min < 0) return null;
-    if (min === 0) return 'Ahora';
-    if (min < 60) return `En ${min} min`;
-    const h = Math.floor(min / 60);
-    const m = min % 60;
-    return m > 0 ? `En ${h}h ${m}m` : `En ${h}h`;
-}
+import {
+    obtenerAhoraCostaRica,
+    resumirRuta,
+    obtenerEnlaceReservaExterno,
+    correEnDia,
+    horaEnMinutos,
+    minutosHasta,
+    formatHora,
+    formatearRestante,
+    parsearParadas,
+    normalizarRuta,
+    registrarDestinoReciente,
+    acortarNombreLugar,
+} from '../utils/busHelpers';
 
 // ═══════════════════════════════════════════════════════════
 // SKELETON LOADER
@@ -222,21 +145,9 @@ function MiniMapaSVG({ ruta }) {
 // ═══════════════════════════════════════════════════════════
 // MAPA DE PUNTITOS (TRACK DE PARADAS)
 // ═══════════════════════════════════════════════════════════
-function RouteStopsTrack({ paradas, paradaBuscada }) {
-    if (!paradas || paradas.length < 2) return null;
-
-    let parsed = [];
-    if (typeof paradas === 'string') {
-        try {
-            parsed = JSON.parse(paradas);
-        } catch {
-            parsed = [paradas];
-        }
-    } else {
-        parsed = paradas;
-    }
-
-    if (parsed.length <= 2) return null; // Solo mostramos track si hay paradas intermedias
+function RouteStopsTrack({ paradas, origen, destino, paradaBuscada, onOpenMap, puedeAbrirMapa }) {
+    const { lista: parsed, tieneParadasIntermedias } = parsearParadas(paradas, origen, destino);
+    if (parsed.length < 2) return null;
 
     // Normaliza para comparar sin importar mayúsculas ni acentos
     const normalizar = (s) => s?.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') ?? '';
@@ -244,14 +155,30 @@ function RouteStopsTrack({ paradas, paradaBuscada }) {
 
     return (
         <div style={{ padding: '0 1rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#E8621A', fontSize: '0.85rem', fontWeight: 700, marginBottom: '0.5rem' }}>
-                <MapPin size={14} />
-                <span>Ruta del Bus</span>
-                {paradaBuscada && (
-                    // Indicador visual de que se está mostrando la parada buscada
-                    <span style={{ marginLeft: '0.5rem', fontSize: '0.7rem', fontWeight: 600, color: '#aaa' }}>
-                        — marcando <strong style={{ color: '#fff' }}>{paradaBuscada}</strong>
-                    </span>
+            <div className="bus-stops-header">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', color: '#E8621A', fontSize: '0.85rem', fontWeight: 700 }}>
+                    <MapPin size={14} />
+                    <span>Ruta del Bus</span>
+                    {!tieneParadasIntermedias && (
+                        <span className="bus-approx-badge">
+                            Recorrido exacto pendiente · solo origen y destino
+                        </span>
+                    )}
+                    {paradaBuscada && (
+                        <span style={{ fontSize: '0.7rem', fontWeight: 600, color: '#aaa' }}>
+                            — marcando <strong style={{ color: '#fff' }}>{paradaBuscada}</strong>
+                        </span>
+                    )}
+                </div>
+                {puedeAbrirMapa && onOpenMap && (
+                    <button
+                        type="button"
+                        className="bus-map-trigger-btn"
+                        onClick={onOpenMap}
+                    >
+                        <Map size={14} />
+                        Ver mapa
+                    </button>
                 )}
             </div>
             <div className="transporte-stops-track">
@@ -260,7 +187,7 @@ function RouteStopsTrack({ paradas, paradaBuscada }) {
                     const clasesDot = [
                         'transporte-stop-dot',
                         i === 0 ? 'origin' : i === parsed.length - 1 ? 'dest' : '',
-                        esMatch ? 'match' : '', // ← resaltado si coincide con la parada buscada
+                        esMatch ? 'match' : '',
                     ].filter(Boolean).join(' ');
                     return (
                         <div key={i} className="transporte-stop-item">
@@ -276,138 +203,256 @@ function RouteStopsTrack({ paradas, paradaBuscada }) {
 }
 
 // ═══════════════════════════════════════════════════════════
-// COMBOBOX DE PARADA INTERMEDIA — dropdown real con todas las paradas del JSON
+// BUSCADOR ESTILO UBER ("¿A dónde vas?" + últimos 2 destinos)
 // ═══════════════════════════════════════════════════════════
-function StopCombobox({ paradasUnicas, paradaBuscada, onParadaChange }) {
+function BusQuickSearch({
+    destinos,
+    paradasUnicas,
+    routes,
+    paradaBuscada,
+    recientes,
+    onSelectDestino,
+    onSelectParada,
+    onClearParada,
+}) {
     const [open, setOpen] = useState(false);
+    const [busquedaActiva, setBusquedaActiva] = useState(false);
+    const [avisoDobleToque, setAvisoDobleToque] = useState(false);
     const [query, setQuery] = useState('');
     const wrapperRef = useRef(null);
-    const searchRef = useRef(null);
+    const inputRef = useRef(null);
+    const avisoTimerRef = useRef(null);
 
-    // Cierra al hacer clic fuera
     useEffect(() => {
-        const handleClick = (e) => {
+        const handlePointerDown = (e) => {
             if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
                 setOpen(false);
-                setQuery('');
+                setBusquedaActiva(false);
+                setAvisoDobleToque(false);
             }
         };
-        document.addEventListener('mousedown', handleClick);
-        return () => document.removeEventListener('mousedown', handleClick);
+        document.addEventListener('pointerdown', handlePointerDown);
+        return () => {
+            document.removeEventListener('pointerdown', handlePointerDown);
+            clearTimeout(avisoTimerRef.current);
+        };
     }, []);
 
-    // Al abrir, enfoca el buscador interno
     useEffect(() => {
-        if (open && searchRef.current) searchRef.current.focus();
+        if (!open) return undefined;
+        const prevOverflow = document.body.style.overflow;
+        const prevOverscroll = document.body.style.overscrollBehavior;
+        document.body.style.overflow = 'hidden';
+        document.body.style.overscrollBehavior = 'contain';
+        return () => {
+            document.body.style.overflow = prevOverflow;
+            document.body.style.overscrollBehavior = prevOverscroll;
+        };
     }, [open]);
 
-    // Paradas filtradas por lo que el usuario escribe DENTRO del dropdown
-    const paradasFiltradas = useMemo(() => {
-        if (!query.trim()) return paradasUnicas;
-        const q = query.trim().toLowerCase();
-        return paradasUnicas.filter(p => p.toLowerCase().includes(q));
-    }, [query, paradasUnicas]);
-
-    const seleccionar = (parada) => {
-        onParadaChange(parada);
+    const cerrarLista = () => {
         setOpen(false);
-        setQuery('');
+        setBusquedaActiva(false);
+        setAvisoDobleToque(false);
+        clearTimeout(avisoTimerRef.current);
     };
 
-    const limpiar = (e) => {
-        e.stopPropagation();
-        onParadaChange('');
-        setQuery('');
-        setOpen(false);
-    };
-
-    const limpiarConTeclado = (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            limpiar(e);
+    const activarBusqueda = () => {
+        if (!open) {
+            setOpen(true);
+            setBusquedaActiva(false);
+            setAvisoDobleToque(true);
+            clearTimeout(avisoTimerRef.current);
+            avisoTimerRef.current = setTimeout(() => setAvisoDobleToque(false), 3500);
+            return;
+        }
+        if (!busquedaActiva) {
+            setAvisoDobleToque(false);
+            clearTimeout(avisoTimerRef.current);
+            setBusquedaActiva(true);
+            requestAnimationFrame(() => inputRef.current?.focus());
         }
     };
 
-    const isActive = !!paradaBuscada;
+    const sugerencias = useMemo(() => {
+        const q = normalizarRuta(query);
+        const lista = [];
+        const vistos = new Set();
+
+        destinos.forEach((destino) => {
+            const ruta = routes.find((r) => r.destino === destino);
+            const tituloCorto = acortarNombreLugar(destino);
+            const origenCorto = ruta ? acortarNombreLugar(ruta.origen) : '';
+            const subtitulo = ruta ? `Desde ${origenCorto} · ${ruta.routeCode}` : 'Destino principal';
+            if (
+                !q
+                || normalizarRuta(destino).includes(q)
+                || normalizarRuta(tituloCorto).includes(q)
+                || normalizarRuta(subtitulo).includes(q)
+            ) {
+                vistos.add(`d:${normalizarRuta(destino)}`);
+                lista.push({ tipo: 'destino', valor: destino, titulo: tituloCorto, subtitulo });
+            }
+        });
+
+        paradasUnicas.forEach((parada) => {
+            const clave = normalizarRuta(parada);
+            if (vistos.has(`d:${clave}`)) return;
+            const tituloCorto = acortarNombreLugar(parada);
+            if (!q || clave.includes(q) || normalizarRuta(tituloCorto).includes(q)) {
+                lista.push({ tipo: 'parada', valor: parada, titulo: tituloCorto, subtitulo: 'Parada en ruta' });
+            }
+        });
+
+        return lista.slice(0, 20);
+    }, [query, destinos, paradasUnicas, routes]);
+
+    const itemsRecientes = useMemo(() => {
+        if (recientes.length >= 2) {
+            return recientes.slice(0, 2).map((item) => ({
+                ...item,
+                valor: item.valor || item.titulo,
+                titulo: acortarNombreLugar(item.titulo),
+            }));
+        }
+        const base = recientes.map((item) => ({
+            ...item,
+            valor: item.valor || item.titulo,
+            titulo: acortarNombreLugar(item.titulo),
+        }));
+        for (const destino of destinos) {
+            if (base.length >= 2) break;
+            if (base.some((r) => normalizarRuta(r.valor || r.titulo) === normalizarRuta(destino))) continue;
+            const ruta = routes.find((r) => r.destino === destino);
+            base.push({
+                tipo: 'destino',
+                valor: destino,
+                titulo: acortarNombreLugar(destino),
+                subtitulo: ruta ? `Desde ${acortarNombreLugar(ruta.origen)} · ${ruta.routeCode}` : 'Destino disponible',
+            });
+        }
+        return base.slice(0, 2);
+    }, [recientes, destinos, routes]);
+
+    const elegir = (item) => {
+        const valorReal = item.valor || item.titulo;
+        setQuery('');
+        cerrarLista();
+        if (item.tipo === 'parada') {
+            onSelectParada(valorReal, item.subtitulo);
+        } else {
+            onSelectDestino(valorReal, item.subtitulo);
+        }
+    };
 
     return (
-        <div className={`stop-combobox-wrapper${isActive ? ' is-active' : ''}`} ref={wrapperRef}>
-            {/* ── Botón principal del combobox ── */}
-            <button
-                id="stop-combobox-trigger"
-                type="button"
-                className="stop-combobox-trigger"
-                onClick={() => setOpen(o => !o)}
-                aria-haspopup="listbox"
-                aria-expanded={open}
-                aria-label="Seleccionar parada intermedia"
-            >
-                <Navigation size={16} className="stop-combobox-icon" />
-                <span className={`stop-combobox-label${isActive ? ' selected' : ''}`}>
-                    {paradaBuscada || '¿A dónde vas?'}
-                </span>
-                {isActive ? (
-                    <span
-                        role="button"
-                        tabIndex={0}
-                        className="stop-combobox-clear"
-                        onClick={limpiar}
-                        onKeyDown={limpiarConTeclado}
-                        aria-label="Limpiar selección"
-                    >✕</span>
-                ) : (
-                    <span className={`stop-combobox-chevron${open ? ' open' : ''}`}>▾</span>
-                )}
-            </button>
-
-            {/* ── Panel desplegable con TODAS las paradas del JSON ── */}
+        <div className={`uber-bus-top${open ? ' is-open' : ''}`} ref={wrapperRef}>
             {open && (
-                <div className="stop-combobox-panel" role="listbox" aria-label="Paradas disponibles">
-                    {/* Buscador interno para filtrar dentro del dropdown */}
-                    <div className="stop-combobox-search-row">
-                        <Search size={13} className="stop-panel-search-icon" />
+                <div
+                    className="uber-search-backdrop"
+                    onClick={cerrarLista}
+                    aria-hidden="true"
+                />
+            )}
+            <div className="uber-search-panel">
+                <div className="uber-search-sticky">
+                    <div
+                        className={`uber-search-pill${open ? ' focused' : ''}${avisoDobleToque ? ' primed' : ''}`}
+                        onClick={activarBusqueda}
+                    >
+                        <Search size={20} className="uber-search-icon" />
                         <input
-                            ref={searchRef}
+                            ref={inputRef}
                             type="text"
-                            className="stop-panel-search-input"
-                            placeholder="Filtrar paradas..."
+                            readOnly={!busquedaActiva}
+                            className="uber-search-input"
+                            placeholder="¿A dónde vas?"
+                            aria-label="¿A dónde vas?"
                             value={query}
-                            onChange={e => setQuery(e.target.value)}
+                            onChange={(e) => {
+                                if (!busquedaActiva) return;
+                                setQuery(e.target.value);
+                                setOpen(true);
+                            }}
                         />
+                        {(query || paradaBuscada) && (
+                            <button
+                                type="button"
+                                className="uber-search-clear"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setQuery('');
+                                    if (paradaBuscada) onClearParada();
+                                    cerrarLista();
+                                }}
+                                aria-label="Limpiar búsqueda"
+                            >
+                                <X size={15} />
+                            </button>
+                        )}
                     </div>
 
-                    <ul className="stop-combobox-list">
-                        {paradasFiltradas.length === 0 ? (
-                            <li className="stop-combobox-empty">Sin resultados</li>
+                    {avisoDobleToque && !busquedaActiva && (
+                        <div className="uber-doubletap-hint" role="status" aria-live="polite">
+                            Tocá 2 veces el buscador para escribir manualmente.
+                        </div>
+                    )}
+                </div>
+
+                {open && (
+                    <div className="uber-search-dropdown" role="listbox" aria-label="Destinos y paradas">
+                        {sugerencias.length === 0 ? (
+                            <div className="uber-search-empty">No encontramos ese destino o parada.</div>
                         ) : (
-                            paradasFiltradas.map(p => (
-                                <li
-                                    key={p}
-                                    role="option"
-                                    aria-selected={p === paradaBuscada}
-                                    className={`stop-combobox-option${p === paradaBuscada ? ' selected' : ''}`}
-                                    onMouseDown={() => seleccionar(p)}
+                            sugerencias.map((item) => (
+                                <button
+                                    key={`${item.tipo}-${item.titulo}`}
+                                    type="button"
+                                    className="uber-recent-row"
+                                    onClick={() => elegir(item)}
                                 >
-                                    <MapPin size={12} className="stop-option-icon" />
-                                    <span>{p}</span>
-                                    {p === paradaBuscada && <span className="stop-option-check">✓</span>}
-                                </li>
+                                    <span className="uber-recent-icon">
+                                        {item.tipo === 'parada' ? <Navigation size={15} /> : <MapPin size={15} />}
+                                    </span>
+                                    <span className="uber-recent-text">
+                                        <span className="uber-recent-title">{item.titulo}</span>
+                                        <span className="uber-recent-sub">{item.subtitulo}</span>
+                                    </span>
+                                    <ChevronRight size={16} className="uber-recent-arrow" />
+                                </button>
                             ))
                         )}
-                    </ul>
-
-                    <div className="stop-combobox-count">
-                        {paradasFiltradas.length} parada{paradasFiltradas.length !== 1 ? 's' : ''} disponible{paradasFiltradas.length !== 1 ? 's' : ''}
                     </div>
+                )}
+            </div>
+
+            {paradaBuscada && !open && (
+                <div className="stop-combobox-badge-row">
+                    <span className="stop-combobox-active-badge">
+                        <MapPin size={11} /> Parada activa: <strong>{paradaBuscada}</strong>
+                    </span>
                 </div>
             )}
 
-            {/* Badge "Filtrando por:" debajo del trigger */}
-            {isActive && !open && (
-                <div className="stop-combobox-badge-row">
-                    <span className="stop-combobox-active-badge">
-                        <MapPin size={11} /> Filtrando por: <strong>{paradaBuscada}</strong>
-                    </span>
+            {!open && itemsRecientes.length > 0 && (
+                <div className="uber-recents-card" aria-label="Últimos destinos buscados">
+                    {itemsRecientes.map((item) => (
+                        <button
+                            key={`${item.tipo}-${item.titulo}`}
+                            type="button"
+                            className="uber-recent-row"
+                            onClick={() => elegir(item)}
+                        >
+                            <span className="uber-recent-icon">
+                                <Clock size={15} />
+                            </span>
+                            <span className="uber-recent-text">
+                                <span className="uber-recent-title">{item.titulo}</span>
+                                <span className="uber-recent-sub">{item.subtitulo}</span>
+                            </span>
+                            <ChevronRight size={16} className="uber-recent-arrow" />
+                        </button>
+                    ))}
                 </div>
             )}
         </div>
@@ -419,8 +464,7 @@ function StopCombobox({ paradasUnicas, paradaBuscada, onParadaChange }) {
 // ═══════════════════════════════════════════════════════════
 
 function PaginaBuses() {
-    const navigate = useNavigate();
-    const [activeTab, setActiveTab] = useState('SCHEDULES');
+    const [mostrarGuardados, setMostrarGuardados] = useState(false);
     const [activeRoute, setActiveRoute] = useState('');
     const [destinoSeleccionado, setDestinoSeleccionado] = useState(''); // destino elegido por el usuario
     const [paradaBuscada, setParadaBuscada] = useState(''); // parada intermedia buscada
@@ -432,17 +476,27 @@ function PaginaBuses() {
         try { return JSON.parse(localStorage.getItem('busesGuardados') || '[]').map(String); }
         catch { return []; }
     });
+    const [recientes, setRecientes] = useState(() => {
+        try {
+            const parsed = JSON.parse(localStorage.getItem('busesRecientes') || '[]');
+            return Array.isArray(parsed) ? parsed.slice(0, 2) : [];
+        } catch {
+            return [];
+        }
+    });
 
     // Estado de datos
     const [horarios, setHorarios] = useState([]);
+    const [rutasCatalogo, setRutasCatalogo] = useState([]);
+    const [rutaMapa, setRutaMapa] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [reintento, setReintento] = useState(0);
 
-    // Reloj vivo
-    const [ahora, setAhora] = useState(new Date());
+    // Reloj vivo en hora oficial de Costa Rica
+    const [ahora, setAhora] = useState(() => obtenerAhoraCostaRica());
     useEffect(() => {
-        const t = setInterval(() => setAhora(new Date()), 30000);
+        const t = setInterval(() => setAhora(obtenerAhoraCostaRica()), 30000);
         return () => clearInterval(t);
     }, []);
 
@@ -465,24 +519,26 @@ function PaginaBuses() {
             setLoading(true);
             setError(null);
         });
-        axiosPrivate.get('/ruta-transporte')
+        axios.get('/ruta-transporte')
             .then(res => {
                 if (controller.signal.aborted) return;
                 const data = Array.isArray(res.data) ? res.data : [];
+                setRutasCatalogo(data);
                 const flattenedHorarios = data.flatMap(ruta => {
                     const orig = ruta.lugarOrigen?.nombre || 'Origen Desconocido';
                     const dest = ruta.lugarDestino?.nombre || 'Destino Desconocido';
                     return (ruta.horarios || []).map(h => {
-                        const resumen = resumirRuta(ruta.nombre, h.tipo);
+                        const resumen = resumirRuta(ruta.nombre, h.tipo, ruta.tipoServicio);
                         return {
                         id: h.id,
                         rutaId: String(ruta.id),
                         rutaNombre: ruta.nombre || '',
                         rutaCodigo: resumen.codigo,
                         servicioRuta: resumen.servicio,
-                        rutaCorta: `${orig} \u2192 ${dest}`,
+                        rutaCorta: `${acortarNombreLugar(orig)} \u2192 ${acortarNombreLugar(dest)}`,
                         horaSalida: h.horaSalida,
                         horaLlegada: h.horaLlegada,
+                        duracion: ruta.duracion || '',
                         origen: orig,
                         destino: dest,
                         diaInicio: h.diaInicio,
@@ -590,7 +646,7 @@ function PaginaBuses() {
                     destino: h.destino,
                     routeCode: h.rutaCodigo,
                     serviceLabel: h.servicioRuta,
-                    shortLabel: `${h.origen} → ${h.destino}`,
+                    shortLabel: `${acortarNombreLugar(h.origen)} → ${acortarNombreLugar(h.destino)}`,
                 });
             }
         });
@@ -602,16 +658,42 @@ function PaginaBuses() {
         [routes, activeRoute]
     );
 
-    const handleDestinoChange = (destino) => {
+    const activeRawRoute = useMemo(
+        () => rutasCatalogo.find(r => String(r.id) === activeRoute) || null,
+        [rutasCatalogo, activeRoute]
+    );
+
+    // Persistir últimos 2 destinos buscados
+    useEffect(() => {
+        localStorage.setItem('busesRecientes', JSON.stringify(recientes));
+    }, [recientes]);
+
+    const guardarReciente = (item) => {
+        setRecientes((prev) => registrarDestinoReciente(prev, item, 2));
+    };
+
+    const handleDestinoChange = (destino, subtitulo) => {
+        setParadaBuscada('');
         setDestinoSeleccionado(destino);
         const route = routes.find(item => item.destino === destino);
         if (route) setActiveRoute(route.id);
+        guardarReciente({
+            tipo: 'destino',
+            valor: destino,
+            titulo: acortarNombreLugar(destino),
+            subtitulo: subtitulo || (route ? `Desde ${acortarNombreLugar(route.origen)} · ${route.routeCode}` : 'Destino de bus'),
+        });
     };
 
     // Cuando se selecciona una parada, auto-seleccionamos la primera ruta que pase por ella
-    const handleParadaChange = (parada) => {
+    const handleParadaChange = (parada, subtitulo) => {
         setParadaBuscada(parada);
         if (parada) {
+            guardarReciente({
+                tipo: 'parada',
+                titulo: parada,
+                subtitulo: subtitulo || 'Parada intermedia en ruta',
+            });
             // Si busca una parada intermedia, el filtro "Directo" pierde sentido. Forzamos a "Con Paradas" (REGULAR)
             if (filtroServicio === 'DIRECTO') {
                 setFiltroServicio('REGULAR');
@@ -639,17 +721,21 @@ function PaginaBuses() {
     };
 
     const getNextDeparture = (destino) => {
-        const diaNum = tabDia === 'hoy' ? ahora.getDay() : (ahora.getDay() + 1) % 7;
+        const diaObjetivo = tabDia === 'hoy' ? ahora.diaNum : (ahora.diaNum + 1) % 7;
         return horarios
-            .filter(horario => horario.destino === destino && correEnDia(horario, diaNum) && minutosHasta(horario.horaSalida) >= 0)
+            .filter(horario =>
+                horario.destino === destino
+                && correEnDia(horario, diaObjetivo)
+                && (tabDia === 'manana' || minutosHasta(horario.horaSalida, ahora) >= 0)
+            )
             .sort((a, b) => horaEnMinutos(a.horaSalida) - horaEnMinutos(b.horaSalida))[0];
     };
 
     // ── Conteo de horarios por tipo (para badges en los tabs) ──
     const conteoServicios = useMemo(() => {
         if (!activeRoute) return { TODOS: 0, DIRECTO: 0, REGULAR: 0 };
-        const diaNum = tabDia === 'hoy' ? ahora.getDay() : (ahora.getDay() + 1) % 7;
-        const deRuta = horarios.filter(h => h.rutaId === activeRoute && correEnDia(h, diaNum));
+        const diaObjetivo = tabDia === 'hoy' ? ahora.diaNum : (ahora.diaNum + 1) % 7;
+        const deRuta = horarios.filter(h => h.rutaId === activeRoute && correEnDia(h, diaObjetivo));
         return {
             TODOS: deRuta.length,
             DIRECTO: deRuta.filter(h => h.tipo === 'DIRECTO').length,
@@ -680,9 +766,9 @@ function PaginaBuses() {
     // Paradas de la ruta activa para el mapa de puntitos
     const paradasRutaActiva = horariosFiltradosRuta.length > 0 ? horariosFiltradosRuta[0].paradas : [];
 
-    // ── Próximas salidas (según día y hora) ────────────────
-    const diaNum = tabDia === 'hoy' ? ahora.getDay() : (ahora.getDay() + 1) % 7;
-    
+    // ── Próximas salidas (según día y hora de Costa Rica) ──
+    const diaNum = tabDia === 'hoy' ? ahora.diaNum : (ahora.diaNum + 1) % 7;
+
     // Filtrar primero por el día
     const horariosDelDia = useMemo(() => {
         return horariosFiltradosRuta.filter(h => correEnDia(h, diaNum));
@@ -690,27 +776,29 @@ function PaginaBuses() {
 
     const proximasSalidas = useMemo(() => {
         if (tabDia === 'manana') return horariosDelDia;
-        return horariosDelDia.filter(h => minutosHasta(h.horaSalida) >= 0);
-    }, [horariosDelDia, tabDia]);
+        return horariosDelDia.filter(h => minutosHasta(h.horaSalida, ahora) >= 0);
+    }, [horariosDelDia, tabDia, ahora]);
 
     // Siguiente salida (big card)
     const siguiente = proximasSalidas[0] || null;
-    const proxima2 = proximasSalidas[1] || null;
     const ultima = horariosDelDia[horariosDelDia.length - 1] || null;
 
     // Minutos restantes para la siguiente salida
-    const minsRestantes = siguiente ? minutosHasta(siguiente.horaSalida) : null;
+    const minsRestantes = siguiente && tabDia === 'hoy' ? minutosHasta(siguiente.horaSalida, ahora) : null;
     const textoRestante = minsRestantes !== null ? formatearRestante(minsRestantes) : null;
 
     // ── Estado vivo de la big card ─────────────────────────
     const estadoBigCard = (() => {
         if (!siguiente) return { badge: 'SIN SALIDAS', badgeClass: 'badge-gray' };
+        if (tabDia === 'manana') return { badge: 'MAÑANA', badgeClass: 'badge-green' };
         if (minsRestantes <= 10) return { badge: 'ABORDANDO', badgeClass: 'badge-orange' };
         return { badge: 'EN HORARIO', badgeClass: 'badge-green' };
     })();
 
     // ── Abordaje estimado ──────────────────────────────────
-    const abordajeMin = siguiente ? Math.max(0, minsRestantes - 10) : null;
+    const abordajeMin = minsRestantes !== null ? Math.max(0, minsRestantes - 10) : null;
+    const tieneAmbosServicios = conteoServicios.DIRECTO > 0 && conteoServicios.REGULAR > 0;
+    const puedeAbrirMapa = Boolean(activeRawRoute?.lugarOrigen?.latitud && activeRawRoute?.lugarDestino?.latitud);
 
     return (
         <div className="app-wrapper immersive-layout transporte-layout">
@@ -723,16 +811,21 @@ function PaginaBuses() {
                     Horarios de <span className="text-orange">Buses</span>
                 </h1>
 
-                {/* ─── Combobox de parada intermedia ──────────────────── */}
-                {!loading && paradasUnicas.length > 0 && (
-                    <StopCombobox
+                {/* ─── Buscador estilo Uber: ¿A dónde vas? + últimos 2 destinos ── */}
+                {!loading && !error && (
+                    <BusQuickSearch
+                        destinos={destinos}
                         paradasUnicas={paradasUnicas}
+                        routes={routes}
                         paradaBuscada={paradaBuscada}
-                        onParadaChange={handleParadaChange}
+                        recientes={recientes}
+                        onSelectDestino={handleDestinoChange}
+                        onSelectParada={handleParadaChange}
+                        onClearParada={() => setParadaBuscada('')}
                     />
                 )}
 
-                {/* ─── ¿Para dónde vas? ─────────────────────────────── */}
+                {/* ─── Paso 1 y 2: Destino y Ruta ─────────────────── */}
                 <BusDestinationSelector
                     activeRouteId={activeRoute}
                     destinoSeleccionado={destinoSeleccionado}
@@ -758,88 +851,61 @@ function PaginaBuses() {
                             style={{ marginBottom: 0 }}
                         />
 
-                        {/* ── Selector de tipo de servicio mejorado ── */}
-                        <div className="servicio-filter-group" role="group" aria-label="Filtrar por tipo de servicio">
-                            {/* Botón: Todos */}
+                        {busesSaved.length > 0 && (
                             <button
-                                id="filtro-todos"
-                                className={`servicio-filter-btn todos ${filtroServicio === 'TODOS' ? 'active' : ''}`}
-                                onClick={() => setFiltroServicio('TODOS')}
-                                title="Mostrar todos los horarios disponibles"
-                                aria-pressed={filtroServicio === 'TODOS'}
+                                type="button"
+                                className={`bus-save-chip${mostrarGuardados ? ' saved' : ''}`}
+                                onClick={() => setMostrarGuardados(v => !v)}
                             >
-                                <span className="sfb-icon">☰</span>
-                                <span className="sfb-label">Todos</span>
-                                {conteoServicios.TODOS > 0 && (
+                                <Bookmark size={14} /> Guardadas ({busesSaved.length})
+                            </button>
+                        )}
+
+                        {tieneAmbosServicios && (
+                            <div className="servicio-filter-group" role="group" aria-label="Filtrar por tipo de servicio">
+                                <button
+                                    id="filtro-todos"
+                                    className={`servicio-filter-btn todos ${filtroServicio === 'TODOS' ? 'active' : ''}`}
+                                    onClick={() => setFiltroServicio('TODOS')}
+                                    aria-pressed={filtroServicio === 'TODOS'}
+                                >
+                                    <span className="sfb-label">Todos</span>
                                     <span className="sfb-badge">{conteoServicios.TODOS}</span>
-                                )}
-                            </button>
+                                </button>
 
-                            {/* Botón: Directo */}
-                            <button
-                                id="filtro-directo"
-                                className={`servicio-filter-btn directo ${filtroServicio === 'DIRECTO' ? 'active' : ''} ${conteoServicios.DIRECTO === 0 ? 'empty' : ''}`}
-                                onClick={() => {
-                                    setFiltroServicio('DIRECTO');
-                                    if (paradaBuscada) {
-                                        setParadaBuscada('');
-                                        clearTimeout(autoFiltroTimer.current);
-                                        setAutoFiltroMsg('Se quitó la parada intermedia. Los buses directos no tienen paradas en ruta.');
-                                        autoFiltroTimer.current = setTimeout(() => setAutoFiltroMsg(null), 4500);
-                                    }
-                                }}
-                                title="Solo buses expresos: viajan de origen a destino sin paradas intermedias. Más rápidos."
-                                aria-pressed={filtroServicio === 'DIRECTO'}
-                                disabled={conteoServicios.DIRECTO === 0}
-                            >
-                                <Zap size={13} className="sfb-icon-svg" />
-                                <span className="sfb-label">Directo</span>
-                                {conteoServicios.DIRECTO > 0 && (
+                                <button
+                                    id="filtro-directo"
+                                    className={`servicio-filter-btn directo ${filtroServicio === 'DIRECTO' ? 'active' : ''}`}
+                                    onClick={() => {
+                                        setFiltroServicio('DIRECTO');
+                                        if (paradaBuscada) {
+                                            setParadaBuscada('');
+                                            clearTimeout(autoFiltroTimer.current);
+                                            setAutoFiltroMsg('Se quitó la parada intermedia. Los buses directos no tienen paradas en ruta.');
+                                            autoFiltroTimer.current = setTimeout(() => setAutoFiltroMsg(null), 4500);
+                                        }
+                                    }}
+                                    aria-pressed={filtroServicio === 'DIRECTO'}
+                                >
+                                    <Zap size={13} className="sfb-icon-svg" />
+                                    <span className="sfb-label">Directo</span>
                                     <span className="sfb-badge directo">{conteoServicios.DIRECTO}</span>
-                                )}
-                            </button>
+                                </button>
 
-                            {/* Botón: Con Paradas */}
-                            <button
-                                id="filtro-con-paradas"
-                                className={`servicio-filter-btn paradas ${filtroServicio === 'REGULAR' ? 'active' : ''} ${conteoServicios.REGULAR === 0 ? 'empty' : ''}`}
-                                onClick={() => setFiltroServicio('REGULAR')}
-                                title="Buses que recogen y dejan pasajeros en paradas intermedias a lo largo de la ruta."
-                                aria-pressed={filtroServicio === 'REGULAR'}
-                                disabled={conteoServicios.REGULAR === 0}
-                            >
-                                <GitBranch size={13} className="sfb-icon-svg" />
-                                <span className="sfb-label">Con Paradas</span>
-                                {conteoServicios.REGULAR > 0 && (
+                                <button
+                                    id="filtro-con-paradas"
+                                    className={`servicio-filter-btn paradas ${filtroServicio === 'REGULAR' ? 'active' : ''}`}
+                                    onClick={() => setFiltroServicio('REGULAR')}
+                                    aria-pressed={filtroServicio === 'REGULAR'}
+                                >
+                                    <GitBranch size={13} className="sfb-icon-svg" />
+                                    <span className="sfb-label">Con Paradas</span>
                                     <span className="sfb-badge paradas">{conteoServicios.REGULAR}</span>
-                                )}
-                            </button>
-                        </div>
+                                </button>
+                            </div>
+                        )}
                     </div>
 
-                    {/* ── Banner informativo de tipo activo ── */}
-                    {filtroServicio !== 'TODOS' && (
-                        <div className={`servicio-info-banner ${filtroServicio === 'DIRECTO' ? 'directo' : 'paradas'}`}>
-                            {filtroServicio === 'DIRECTO' ? (
-                                <>
-                                    <Zap size={14} />
-                                    <span><strong>Buses Directos:</strong> Sin paradas intermedias, llegan más rápido a destino.</span>
-                                </>
-                            ) : (
-                                <>
-                                    <GitBranch size={14} />
-                                    <span><strong>Con Paradas:</strong> Paran en puntos intermedios. Ideales si subís en ruta.</span>
-                                </>
-                            )}
-                            <button
-                                className="servicio-info-banner-close"
-                                onClick={() => setFiltroServicio('TODOS')}
-                                aria-label="Limpiar filtro"
-                            ><X size={12} /></button>
-                        </div>
-                    )}
-
-                    {/* ── Toast de auto-cambio de filtro ── */}
                     {autoFiltroMsg && (
                         <div className="filtro-auto-toast" role="status" aria-live="polite">
                             <Info size={14} />
@@ -847,33 +913,35 @@ function PaginaBuses() {
                             <button onClick={() => setAutoFiltroMsg(null)} aria-label="Cerrar"><X size={11} /></button>
                         </div>
                     )}
+
+                    {mostrarGuardados && busesSaved.length > 0 && (
+                        <div className="transporte-saved-panel" style={{ padding: 0, marginBottom: '1rem' }}>
+                            <div className="transporte-saved-list">
+                                {busesSaved.map(routeId => {
+                                    const route = routes.find(item => item.id === routeId);
+                                    if (!route) return null;
+                                    const hsFiltrados = horarios
+                                        .filter(h => h.rutaId === route.id && correEnDia(h, diaNum))
+                                        .sort((a, b) => horaEnMinutos(a.horaSalida) - horaEnMinutos(b.horaSalida));
+                                    const proxima = hsFiltrados.find(h => tabDia === 'manana' || minutosHasta(h.horaSalida, ahora) >= 0);
+                                    return (
+                                        <div key={route.id} className="transporte-saved-item" onClick={() => { setDestinoSeleccionado(route.destino); setActiveRoute(route.id); setMostrarGuardados(false); }}>
+                                            <div className="transporte-saved-route">{route.shortLabel} · {route.routeCode} · {route.serviceLabel}</div>
+                                            <div className="transporte-saved-next">
+                                                {proxima
+                                                    ? <><span className="transporte-row-restante">{formatHora(proxima.horaSalida)}</span><span style={{ color: '#888', fontSize: '0.8rem', marginLeft: '6px' }}>{tabDia === 'manana' ? 'Mañana' : formatearRestante(minutosHasta(proxima.horaSalida, ahora))}</span></>
+                                                    : <span style={{ color: '#555', fontSize: '0.85rem' }}>Sin salidas hoy</span>
+                                                }
+                                            </div>
+                                            <button className="transporte-saved-remove" onClick={e => { e.stopPropagation(); toggleBusesSaved(route.id); }}>✕</button>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
                     </>
                 )}
-
-                {/* ── Mapa de Puntitos de la ruta actual ── */}
-                {!loading && !error && activeRouteData && (
-                    <RouteStopsTrack
-                        paradas={paradasRutaActiva}
-                        paradaBuscada={paradaBuscada}
-                    />
-                )}
-
-                {/* Section Header */}
-                <div className="transporte-section-header">
-                    <div>
-                        <h2>{tabDia === 'manana' ? 'Salidas Mañana' : 'Próximas Salidas'}</h2>
-                        <p>
-                            {loading
-                                ? 'Cargando horarios...'
-                                : `${tabDia === 'manana' ? 'Horario de mañana' : 'Tiempo real'} • ${activeRouteData?.shortLabel || 'Origen'}`
-                            }
-                        </p>
-                    </div>
-                    <div className="live-status">
-                        <span className={tabDia === 'manana' ? '' : 'pulse-dot'}></span>
-                        {tabDia === 'manana' ? '📅 MAÑANA' : '🟢 EN VIVO'}
-                    </div>
-                </div>
 
                 {/* ── Estado de carga / error ── */}
                 {loading && <BusesSkeletonGrid />}
@@ -892,20 +960,19 @@ function PaginaBuses() {
                     </div>
                 )}
 
-                {/* ── Grid principal — solo cuando hay datos ── */}
+                {/* ── Próximo bus (simple y directo) ── */}
                 {!loading && !error && (
-                    <div className="transporte-grid">
-
-                        {/* ── Big Card: SIGUIENTE SALIDA ── */}
-                        <div className="transporte-card big-card">
+                    <div className="bus-summary-section">
+                        <div className="transporte-card big-card bus-next-card">
                             <div className="card-top">
-                                <span className="siguiente-label">SIGUIENTE SALIDA</span>
+                                <span className="siguiente-label">
+                                    {tabDia === 'manana' ? 'PRIMERA SALIDA DE MAÑANA' : 'PRÓXIMO BUS'}
+                                </span>
                                 <span className={estadoBigCard.badgeClass}>{estadoBigCard.badge}</span>
                             </div>
 
                             {siguiente ? (
                                 <>
-                                    {/* Badge de parada filtrada */}
                                     {paradaBuscada && (
                                         <div className="stop-filter-banner">
                                             <Navigation size={13} />
@@ -915,8 +982,9 @@ function PaginaBuses() {
 
                                     <div className="card-time">{formatHora(siguiente.horaSalida)}</div>
                                     <div className="card-subtitle">
-                                        {siguiente.operadorNombre}
-                                        <span style={{ marginLeft: 8, fontSize: '0.7rem', background: 'rgba(46,204,113,0.15)', color: '#2ECC71', padding: '2px 8px', borderRadius: 20, fontWeight: 700 }}>{siguiente.servicioRuta}</span>
+                                        {siguiente.operadorNombre} · {siguiente.servicioRuta}
+                                        {siguiente.horaLlegada && ` · Llega ${formatHora(siguiente.horaLlegada)}`}
+                                        {siguiente.duracion ? ` (${siguiente.duracion})` : ''}
                                     </div>
 
                                     <div className="boarding-info">
@@ -927,30 +995,42 @@ function PaginaBuses() {
                                             </div>
                                         )}
                                         <div className="boarding-text">
-                                            <h4>Terminal: {siguiente.terminalNombre}</h4>
+                                            <h4>Sale de: {siguiente.terminalNombre}</h4>
                                             <p>
                                                 {abordajeMin !== null && abordajeMin > 0
-                                                    ? `Abordaje inicia en ${abordajeMin} minutos`
-                                                    : minsRestantes <= 10
+                                                    ? `Llegá antes de ${abordajeMin} min · ${textoRestante}`
+                                                    : minsRestantes !== null && minsRestantes <= 10
                                                         ? '🚌 Abordaje en curso'
-                                                        : textoRestante
-                                                            ? `Sale ${textoRestante}`
+                                                        : tabDia === 'manana'
+                                                            ? `Destino: ${siguiente.destino}`
                                                             : 'Sin información'}
                                             </p>
                                         </div>
                                     </div>
-                                    <ReservationLink
-                                        className="transporte-btn-outline"
-                                        href={siguiente.enlaceReserva}
-                                        label="Comprar boleto"
-                                    />
+
+                                    <div className="big-card-actions">
+                                        {puedeAbrirMapa && (
+                                            <button
+                                                type="button"
+                                                className="transporte-btn-outline bus-action-btn"
+                                                onClick={() => activeRawRoute && setRutaMapa(activeRawRoute)}
+                                            >
+                                                <Map size={15} /> Ver ruta en el mapa
+                                            </button>
+                                        )}
+                                        <ReservationLink
+                                            className="transporte-btn-outline transporte-reserve-link"
+                                            href={siguiente.enlaceReserva}
+                                            label="Comprar boleto"
+                                        />
+                                    </div>
                                 </>
                             ) : (
                                 <div className="transporte-no-salidas">
-                                    <p>No hay más salidas para esta ruta en este día.</p>
+                                    <p>No hay más salidas para esta ruta {tabDia === 'manana' ? 'mañana' : 'hoy'}.</p>
                                     {ultima && (
                                         <p className="transporte-ultima-hint">
-                                            Última salida fue a las {formatHora(ultima.horaSalida)}
+                                            Última salida del día: {formatHora(ultima.horaSalida)}
                                         </p>
                                     )}
                                 </div>
@@ -958,195 +1038,110 @@ function PaginaBuses() {
 
                             <Bus className="watermark-bus" size={200} />
                         </div>
-
-                        {/* ── Right Card: 2ª SALIDA ── */}
-                        {proxima2 && (
-                            <div className="transporte-card right-card">
-                                <div className="card-top flex-between">
-                                    <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#E8621A', letterSpacing: 1 }}>2° BUS</span>
-                                    <span className="badge-gray">{proxima2.tipo}</span>
-                                </div>
-
-                                {/* Countdown grande como hero */}
-                                <div style={{ fontSize: '2.2rem', fontWeight: 900, lineHeight: 1, margin: '0.75rem 0 0.25rem', color: '#fff' }}>
-                                    {formatearRestante(minutosHasta(proxima2.horaSalida)) || formatHora(proxima2.horaSalida)}
-                                </div>
-                                <p style={{ color: '#888', fontSize: '0.8rem', margin: '0 0 0.5rem' }}>
-                                    Sale a las {formatHora(proxima2.horaSalida)}
-                                </p>
-
-                                <h3 className="card-title mt-auto mb-4" style={{ fontSize: '1rem' }}>{proxima2.operadorNombre}</h3>
-                                <div className="progress-bar-container">
-                                    <div
-                                        className="progress-bar-fill"
-                                        style={{
-                                            width: `${Math.min(100, Math.max(5, 100 - (minutosHasta(proxima2.horaSalida) / 60) * 20))}%`,
-                                            backgroundColor: '#E8621A'
-                                        }}
-                                    />
-                                </div>
-                            </div>
-                        )}
-
-                        {/* ── Bottom Left Card: ÚLTIMA / NOCTURNA ── */}
-                        <div className="transporte-card bottom-left-card">
-                            <div className="card-top flex-between">
-                                <span className="time-small">
-                                    {ultima ? formatHora(ultima.horaSalida) : '--:--'}
-                                </span>
-                                {ultima?.esNocturno
-                                    ? <span className="badge-gray">NOCTURNO</span>
-                                    : ultima
-                                        ? <span className="badge-gray">ÚLTIMA</span>
-                                        : null
-                                }
-                            </div>
-                            <h3 className="card-title mt-auto">
-                                {ultima?.operadorNombre || 'Operador Desconocido'}
-                            </h3>
-                            <p className="card-subtitle">
-                                {ultima ? 'Última salida del día' : 'Sin datos disponibles'}
-                            </p>
-                            <Clock className="watermark-moon" size={150} />
-                        </div>
-
-                        {/* ── Info Card: Recomendación estática ── */}
-                        <div className="transporte-card info-card">
-                            <Info size={28} className="text-orange info-icon" />
-                            <div>
-                                <h4>Recomendación para Viajeros</h4>
-                                <p>
-                                    Se recomienda llegar al menos 15 minutos antes de la salida. 
-                                    Asegúrese de revisar la terminal correcta ya que puede variar.
-                                </p>
-                            </div>
-                        </div>
-
                     </div>
                 )}
 
+                {/* ── Paradas de la ruta actual ── */}
+                {!loading && !error && activeRouteData && (
+                    <RouteStopsTrack
+                        paradas={paradasRutaActiva}
+                        origen={activeRouteData.origen}
+                        destino={activeRouteData.destino}
+                        paradaBuscada={paradaBuscada}
+                        puedeAbrirMapa={puedeAbrirMapa}
+                        onOpenMap={() => activeRawRoute && setRutaMapa(activeRawRoute)}
+                    />
+                )}
+
                 {/* ── Lista completa de horarios del día ── */}
+                {!loading && !error && horariosDelDia.length === 0 && (
+                    <div className="transporte-empty-state">
+                        <Bus size={36} className="text-orange" style={{ opacity: 0.45 }} />
+                        <p>
+                            {horarios.length === 0
+                                ? 'Todavía no hay rutas de bus disponibles.'
+                                : `Sin salidas programadas para ${tabDia === 'manana' ? 'mañana' : 'hoy'} con los filtros actuales.`}
+                        </p>
+                    </div>
+                )}
+
                 {!loading && !error && horariosDelDia.length > 0 && (
                     <div className="transporte-horarios-full">
                         <h3 className="transporte-horarios-title">
-                            🚌 Todos los horarios — {activeRouteData ? `${activeRouteData.shortLabel} · ${activeRouteData.routeCode}` : 'Ruta'}
+                            Todos los horarios — {activeRouteData ? `${activeRouteData.shortLabel} · ${activeRouteData.routeCode}` : 'Ruta'}
                         </h3>
-                        <div className="transporte-horarios-list">
-                            {horariosDelDia.map((h, idx) => {
-                                const min = minutosHasta(h.horaSalida);
-                                const pasado = tabDia === 'hoy' && min < 0;
-                                const esProximo = !pasado && proximasSalidas[0] === h;
-                                return (
-                                    <div
-                                        key={h.id || idx}
-                                        className={`transporte-horario-row ${pasado ? 'pasado' : ''} ${esProximo ? 'proximo' : ''}`}
-                                    >
-                                        {/* Hora de salida */}
-                                        <div className="transporte-row-hora">{formatHora(h.horaSalida)}</div>
-
-                                        {/* Info principal: ruta + operador */}
-                                        <div className="transporte-row-info">
-                                            <span className="transporte-row-nombre">
-                                                {h.rutaCorta}
-                                            </span>
-                                            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.15rem' }}>
-                                                <span style={{ fontSize: '0.72rem', color: '#666' }}>{h.operadorNombre}</span>
-                                                <span className="badge-gray transporte-row-badge">{h.rutaCodigo}</span>
-                                                <span className="badge-green transporte-row-badge">{h.servicioRuta}</span>
-                                                {h.esNocturno && (
-                                                    <span className="badge-gray transporte-row-badge">Nocturno</span>
+                        <div className="bus-table-wrapper">
+                            <table className="bus-schedule-table">
+                                <thead>
+                                    <tr>
+                                        <th>Salida</th>
+                                        <th>Llegada</th>
+                                        <th>Servicio</th>
+                                        <th>Estado</th>
+                                        {horariosDelDia.some(h => h.enlaceReserva) && <th>Boleto</th>}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {horariosDelDia.map((h, idx) => {
+                                        const min = minutosHasta(h.horaSalida, ahora);
+                                        const pasado = tabDia === 'hoy' && min < 0;
+                                        const esProximo = !pasado && proximasSalidas[0] === h;
+                                        const mostrarColumnaBoleto = horariosDelDia.some(item => item.enlaceReserva);
+                                        return (
+                                            <tr
+                                                key={h.id || idx}
+                                                className={`${pasado ? 'is-past' : ''} ${esProximo ? 'is-next' : ''}`}
+                                            >
+                                                <td className="bus-td-time">
+                                                    <span>{formatHora(h.horaSalida)}</span>
+                                                    {esProximo && <span className="badge-orange bus-table-badge">Próximo</span>}
+                                                </td>
+                                                <td className="bus-td-arrival">
+                                                    {h.horaLlegada ? formatHora(h.horaLlegada) : '—'}
+                                                </td>
+                                                <td>
+                                                    <span className="bus-td-service">{h.servicioRuta}</span>
+                                                    <span className="bus-td-operator">{h.operadorNombre}</span>
+                                                </td>
+                                                <td className="bus-td-status">
+                                                    {pasado ? (
+                                                        <span className="transporte-row-salido">Salió</span>
+                                                    ) : tabDia === 'manana' ? (
+                                                        <span className="transporte-row-restante">Mañana</span>
+                                                    ) : (
+                                                        <span className="transporte-row-restante">{formatearRestante(min)}</span>
+                                                    )}
+                                                </td>
+                                                {mostrarColumnaBoleto && (
+                                                    <td>
+                                                        {!pasado && h.enlaceReserva ? (
+                                                            <ReservationLink
+                                                                className="transporte-row-link"
+                                                                href={h.enlaceReserva}
+                                                                label="Comprar"
+                                                            />
+                                                        ) : (
+                                                            <span className="bus-td-muted">—</span>
+                                                        )}
+                                                    </td>
                                                 )}
-                                                {esProximo && (
-                                                    <span className="badge-orange transporte-row-badge">Próximo</span>
-                                                )}
-                                            </div>
-                                        </div>
-
-                                        {/* Tiempo restante a la derecha */}
-                                        <div className="transporte-row-estado">
-                                            {pasado
-                                                ? <span className="transporte-row-salido">Salió</span>
-                                                : tabDia === 'manana'
-                                                    ? <span className="transporte-row-restante">Mañana</span>
-                                                    : <span className="transporte-row-restante">{formatearRestante(min)}</span>
-                                            }
-                                        </div>
-                                        {!pasado && (
-                                            <ReservationLink
-                                                className="transporte-row-link"
-                                                href={h.enlaceReserva}
-                                                label="Comprar"
-                                            />
-                                        )}
-                                    </div>
-                                );
-                            })}
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 )}
 
             </main>
 
-            {/* ── Panel GUARDADOS ── */}
-            {activeTab === 'SAVED' && (
-                <div className="transporte-saved-panel">
-                    <h3 className="transporte-saved-title">🔖 Rutas Guardadas</h3>
-                    {busesSaved.length === 0 ? (
-                        <div className="transporte-saved-empty">
-                            <Bus size={40} style={{ opacity: 0.3 }} />
-                            <p>Guardá rutas tocando el 🔖 en los chips de arriba.</p>
-                        </div>
-                    ) : (
-                        <div className="transporte-saved-list">
-                            {busesSaved.map(routeId => {
-                                const route = routes.find(item => item.id === routeId);
-                                if (!route) return null;
-                                const hsFiltrados = horarios
-                                    .filter(h => h.rutaId === route.id && correEnDia(h, diaNum))
-                                    .sort((a, b) => horaEnMinutos(a.horaSalida) - horaEnMinutos(b.horaSalida));
-                                const proxima = hsFiltrados.find(h => minutosHasta(h.horaSalida) >= 0);
-                                return (
-                                    <div key={route.id} className="transporte-saved-item" onClick={() => { setDestinoSeleccionado(route.destino); setActiveRoute(route.id); setActiveTab('SCHEDULES'); }}>
-                                        <div className="transporte-saved-route">{route.shortLabel} · {route.routeCode} · {route.serviceLabel}</div>
-                                        <div className="transporte-saved-next">
-                                            {proxima
-                                                ? <><span className="transporte-row-restante">{formatHora(proxima.horaSalida)}</span><span style={{ color: '#888', fontSize: '0.8rem', marginLeft: '6px' }}>{formatearRestante(minutosHasta(proxima.horaSalida))}</span></>
-                                                : <span style={{ color: '#555', fontSize: '0.85rem' }}>Sin salidas hoy</span>
-                                            }
-                                        </div>
-                                        <button className="transporte-saved-remove" onClick={e => { e.stopPropagation(); toggleBusesSaved(route.id); }}>✕</button>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    )}
-                </div>
+            {rutaMapa && (
+                <BusMapModal
+                    ruta={rutaMapa}
+                    onClose={() => setRutaMapa(null)}
+                />
             )}
-
-            {/* Bottom Tab Bar — Mobile solo */}
-            <nav className="transporte-bottom-nav">
-                <button
-                    className={`nav-item ${activeTab === 'EXPLORE' ? 'active' : ''}`}
-                    onClick={() => { setActiveTab('EXPLORE'); navigate('/'); }}
-                >
-                    <Map size={24} />
-                    <span>RUTAS</span>
-                </button>
-                <button
-                    className={`nav-item ${activeTab === 'SCHEDULES' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('SCHEDULES')}
-                >
-                    <Bus size={24} />
-                    <span>HORARIOS</span>
-                </button>
-                <button
-                    className={`nav-item ${activeTab === 'SAVED' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('SAVED')}
-                >
-                    {busesSaved.length > 0 ? <BookmarkCheck size={24} /> : <Bookmark size={24} />}
-                    <span>FAVORITOS</span>
-                </button>
-            </nav>
         </div>
     );
 }
