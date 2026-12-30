@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import axios, { axiosPrivate } from '../api/axios';
+import { subirImagenStorage } from '../utils/subirImagen';
 import Navbar from './Navbar';
 import MissionList from './MissionList';
 import ProfileSidebar from './ProfileSidebar';
@@ -249,6 +250,32 @@ function PaginaPerfil() {
     }
   };
 
+  const handleSubirAvatar = async (file) => {
+    if (!file) return;
+    const resolvedId = userId || session?.user?.id;
+    if (!resolvedId) {
+      setAvatarError('No hay sesión activa. Iniciá sesión nuevamente.');
+      return;
+    }
+    setGuardandoAvatar(true);
+    setAvatarError(null);
+    try {
+      const publicUrl = await subirImagenStorage(file, {
+        bucket: 'avatars',
+        folder: `perfil-${resolvedId}`,
+        maxDim: 512,
+      });
+      await guardarAvatar('imagen', publicUrl, resolvedId);
+      setAvatarImagen(publicUrl);
+      setAvatarTipo('subido');
+      setMostrarSelector(false);
+    } catch (err) {
+      setAvatarError(err?.message || 'No se pudo subir tu foto. Reintentá.');
+    } finally {
+      setGuardandoAvatar(false);
+    }
+  };
+
   const formatearFecha = (isoString) => {
     if (!isoString) return '—';
     return new Date(isoString).toLocaleDateString('es-CR', {
@@ -328,6 +355,7 @@ function PaginaPerfil() {
           historial={historial}
           isAvatarSaving={guardandoAvatar}
           onSelectAvatar={handleSeleccionarEmoji}
+          onUploadAvatar={handleSubirAvatar}
           onToggleAvatarSelector={() => setMostrarSelector(valor => !valor)}
           perfil={perfil}
           rangoActual={rangoActual}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Bus, Home, Newspaper, Ship, UserRound } from 'lucide-react';
+import { Bus, Home, Newspaper, Ship, UserRound, Users } from 'lucide-react';
 
 const RUTAS_CON_DOCK = ['/', '/buses', '/ferry', '/noticias', '/comunidad', '/perfil'];
 
@@ -8,6 +8,7 @@ const ITEMS = [
     { to: '/', label: 'Inicio', Icon: Home },
     { to: '/buses', label: 'Buses', Icon: Bus },
     { to: '/ferry', label: 'Ferry', Icon: Ship },
+    { to: '/comunidad', label: 'Comunidad', Icon: Users },
     { to: '/noticias', label: 'Noticias', Icon: Newspaper },
     { to: '/perfil', label: 'Perfil', Icon: UserRound },
 ];

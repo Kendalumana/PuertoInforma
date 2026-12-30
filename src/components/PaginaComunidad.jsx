@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
     ArrowLeft,
+    Camera,
     Flag,
     Heart,
     MapPin,
@@ -16,6 +17,7 @@ import {
     X,
 } from 'lucide-react';
 import axios, { axiosPrivate } from '../api/axios';
+import { subirImagenStorage } from '../utils/subirImagen';
 import Navbar from './Navbar';
 import '../styles/Comunidad.css';
 
@@ -76,6 +78,7 @@ function PaginaComunidad() {
     const [lugarNuevo, setLugarNuevo] = useState(lugarIdFiltro);
     const [misionNueva, setMisionNueva] = useState(misionIdParam);
     const [imagenNueva, setImagenNueva] = useState('');
+    const [subiendoFoto, setSubiendoFoto] = useState(false);
     const [audienciaNueva, setAudienciaNueva] = useState('PUBLICA');
     const [enviandoPost, setEnviandoPost] = useState(false);
     const [errorPost, setErrorPost] = useState(null);
@@ -182,6 +185,26 @@ function PaginaComunidad() {
         setLugarNuevo(lugarIdFiltro);
         setErrorPost(null);
         setModalCrear(true);
+    };
+
+    const handleSeleccionarFotoPost = async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) return;
+        setSubiendoFoto(true);
+        setErrorPost(null);
+        try {
+            const url = await subirImagenStorage(file, {
+                bucket: 'comunidad',
+                folder: 'posts',
+                maxDim: 1200,
+            });
+            setImagenNueva(url);
+        } catch (err) {
+            setErrorPost(err?.message || 'No se pudo subir la foto.');
+        } finally {
+            setSubiendoFoto(false);
+        }
     };
 
     const handleCrearPublicacion = async (e) => {
@@ -715,15 +738,43 @@ function PaginaComunidad() {
                                 </select>
                             </label>
 
-                            <label>
-                                <span>URL de foto (opcional)</span>
+                            <div className="com-photo-picker">
+                                <span>Foto (opcional)</span>
+                                <div className="com-photo-actions">
+                                    <label className="com-secondary-btn com-photo-btn">
+                                        <Camera size={15} />
+                                        {subiendoFoto ? 'Subiendo...' : 'Elegir foto o cámara'}
+                                        <input
+                                            type="file"
+                                            accept="image/*"
+                                            disabled={subiendoFoto || enviandoPost}
+                                            style={{ display: 'none' }}
+                                            onChange={handleSeleccionarFotoPost}
+                                        />
+                                    </label>
+                                    {imagenNueva && (
+                                        <button
+                                            type="button"
+                                            className="com-icon-btn"
+                                            onClick={() => setImagenNueva('')}
+                                            aria-label="Quitar foto"
+                                        >
+                                            <X size={16} />
+                                        </button>
+                                    )}
+                                </div>
+                                {imagenNueva && (
+                                    <div className="com-photo-preview">
+                                        <img src={imagenNueva} alt="Vista previa" />
+                                    </div>
+                                )}
                                 <input
                                     type="url"
-                                    placeholder="https://..."
+                                    placeholder="O pegá una URL de imagen (https://...)"
                                     value={imagenNueva}
                                     onChange={(e) => setImagenNueva(e.target.value)}
                                 />
-                            </label>
+                            </div>
 
                             <label>
                                 <span>Audiencia</span>
