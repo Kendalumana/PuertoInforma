@@ -2,15 +2,18 @@ import { useState, useMemo } from 'react';
 import { Camera, CheckCircle2, ChevronRight, MapPin, QrCode, Target } from 'lucide-react';
 import MisionModal from './MisionModal';
 
-const ANIMALES_POR_NIVEL = {
-    1: { nombre: 'Cangrejo', icono: '🦀' },
-    2: { nombre: 'Lapa', icono: '🦜' },
-    3: { nombre: 'Iguana', icono: '🦎' },
-    4: { nombre: 'Zanate', icono: '🦅' },
-    5: { nombre: 'Cocodrilo', icono: '🐊' }
-};
+const DIFICULTADES = [
+    { id: 'facil', nombre: 'Fáciles', rango: 'Hasta 30 XP', max: 30 },
+    { id: 'media', nombre: 'Intermedias', rango: '31–60 XP', max: 60 },
+    { id: 'dificil', nombre: 'Difíciles', rango: '61–100 XP', max: 100 },
+    { id: 'experta', nombre: 'Expertas', rango: 'Más de 100 XP', max: Infinity }
+];
 
-function MissionList({ misiones = [], perfilMisiones = [], tabActiva = 'todas', niveles = null, nivelActual = 1 }) {
+function obtenerXp(mision) {
+    return Number(mision.xp ?? mision.xpRecompensa ?? mision.xp_recompensa ?? 10);
+}
+
+function MissionList({ rangos = [], misiones = [], perfilMisiones = [], tabActiva = 'todas', niveles = null, nivelActual = 1 }) {
     const [nivelSeleccionado, setNivelSeleccionado] = useState('todos');
     const [misionParaModal, setMisionParaModal] = useState(null);
 
@@ -25,6 +28,7 @@ function MissionList({ misiones = [], perfilMisiones = [], tabActiva = 'todas', 
                     if (m.bloqueada) return;
                     disponibles.push({
                         ...m,
+                        xp: obtenerXp(m),
                         nivelGrupo: g.nivel,
                         bloqueada: false
                     });
@@ -46,7 +50,7 @@ function MissionList({ misiones = [], perfilMisiones = [], tabActiva = 'todas', 
                 const completada = m.completada ?? perfilM?.completada ?? false;
                 const progreso = m.progreso ?? perfilM?.progreso ?? perfilM?.contadorVisitas ?? 0;
                 const meta = m.meta ?? perfilM?.meta ?? 1;
-                const xp = m.xp ?? m.xpRecompensa ?? 10;
+                const xp = obtenerXp(m);
                 return {
                     ...m,
                     nivelGrupo: m.nivelRequerido ?? m.nivel_requerido ?? m.nivelGrupo ?? 1,
@@ -98,7 +102,8 @@ function MissionList({ misiones = [], perfilMisiones = [], tabActiva = 'todas', 
                         Todos los niveles
                     </button>
                     {nivelesDisponibles.map(n => {
-                        const infoAnimal = ANIMALES_POR_NIVEL[n];
+                        const rango = rangos.find(r => Number(r.nivel) === Number(n));
+                        const animal = rango?.animal || rango?.nombre?.match(/\(([^)]+)\)/)?.[1];
                         return (
                             <button
                                 key={n}
@@ -106,8 +111,8 @@ function MissionList({ misiones = [], perfilMisiones = [], tabActiva = 'todas', 
                                 className={`filter-btn ${nivelSeleccionado === n ? 'active' : ''}`}
                                 style={{ fontSize: '0.82rem', padding: '0.4rem 0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
                             >
-                                <span>{infoAnimal?.icono || '🏅'}</span>
-                                <span>Nivel {n} ({infoAnimal?.nombre || `Rango ${n}`})</span>
+                                {rango?.urlIcono && <img src={rango.urlIcono} alt="" width="24" height="24" />}
+                                <span>Nivel {n}{animal && ` (${animal})`}</span>
                             </button>
                         );
                     })}
@@ -115,91 +120,27 @@ function MissionList({ misiones = [], perfilMisiones = [], tabActiva = 'todas', 
             )}
 
             {misionesFiltradas.length === 0 && <p className="mission-empty">No hay misiones disponibles para este filtro.</p>}
-            <div className="missions-minimal-list">
-                {misionesFiltradas.map((mision, index) => {
-                    const completada = Boolean(mision.completada);
-                    const meta = mision.meta || 1;
-                    const progreso = mision.progreso ?? 0;
-                    const porcentaje = completada
-                        ? 100
-                        : Math.min(100, Math.round((progreso / meta) * 100));
-
-                    const requiereFoto = Boolean(
-                        mision.requiereFoto ||
-                        mision.tipo === 'FOTO' ||
-                        /foto|fotograf|selfie|captur/i.test(mision.titulo || '') ||
-                        /foto|fotograf|selfie|captur/i.test(mision.instrucciones || mision.descripcion || '')
-                    );
-
-                    const requiereQR = Boolean(
-                        mision.requiereQR ||
-                        mision.tipo === 'QR' ||
-                        /qr|código\s*qr|escan/i.test(mision.titulo || '') ||
-                        /qr|código\s*qr|escan/i.test(mision.instrucciones || mision.descripcion || '')
-                    );
-
-                    const esCheckin = Boolean(
-                        mision.tipo === 'VISITA' ||
-                        /check-?in|gps/i.test(mision.titulo || '') ||
-                        /check-?in|gps/i.test(mision.instrucciones || mision.descripcion || '')
-                    );
-
-                    const etiquetaTipo = requiereFoto
-                        ? 'Foto'
-                        : requiereQR
-                            ? 'QR'
-                            : esCheckin
-                                ? 'Ubicación'
-                                : null;
-
-                    const Icono = completada
-                        ? CheckCircle2
-                        : requiereFoto
-                            ? Camera
-                            : requiereQR
-                                ? QrCode
-                                : esCheckin
-                                    ? MapPin
-                                    : Target;
-
-                    return (
-                        <button
-                            key={mision.id || mision.codigo || index}
-                            type="button"
-                            className={`mission-min-card${completada ? ' is-done' : ''}`}
-                            onClick={() => setMisionParaModal(mision)}
-                        >
-                            <span className={`mission-min-icon${completada ? ' is-done' : ''}`} aria-hidden="true">
-                                <Icono size={18} strokeWidth={2.1} />
-                            </span>
-
-                            <span className="mission-min-body">
-                                <span className="mission-min-top">
-                                    <span className="mission-min-title">{mision.titulo}</span>
-                                </span>
-                                <span className="mission-min-desc">
-                                    {mision.instrucciones || mision.descripcion || 'Completá esta misión para ganar XP.'}
-                                </span>
-                                <span className="mission-min-meta">
-                                    {etiquetaTipo && <span className="mission-min-tag">{etiquetaTipo}</span>}
-                                    {meta > 1 && <span className="mission-min-count">{completada ? `${meta}/${meta}` : `${progreso}/${meta}`}</span>}
-                                    {completada && <span className="mission-min-done-label">Completada</span>}
-                                </span>
-                                {meta > 1 && (
-                                    <span className="mission-min-bar">
-                                        <span className="mission-min-bar-fill" style={{ width: `${porcentaje}%` }} />
-                                    </span>
-                                )}
-                            </span>
-
-                            <span className="mission-min-right">
-                                <span className="mission-min-xp">+{mision.xp || mision.xpRecompensa} XP</span>
-                                <ChevronRight size={15} className="mission-min-chevron" aria-hidden="true" />
-                            </span>
-                        </button>
-                    );
-                })}
-            </div>
+            {DIFICULTADES.map(({ id, nombre, rango }) => {
+                const grupo = misionesFiltradas.filter(m => DIFICULTADES.find(d => m.xp <= d.max)?.id === id);
+                if (!grupo.length) return null;
+                return (
+                    <section key={id} className={`mission-group mission-group--${id}`}>
+                        <h3 className="mission-group-heading">
+                            {nombre}
+                            <span>{rango}</span>
+                        </h3>
+                        <div className="missions-minimal-list">
+                            {grupo.map((mision, index) => (
+                                <MissionCard
+                                    key={mision.id ?? mision.codigo ?? index}
+                                    mision={mision}
+                                    onSelect={setMisionParaModal}
+                                />
+                            ))}
+                        </div>
+                    </section>
+                );
+            })}
 
             {/* Modal de Detalle de Misión (con Foto y QR) */}
             {misionParaModal && (
@@ -210,6 +151,89 @@ function MissionList({ misiones = [], perfilMisiones = [], tabActiva = 'todas', 
                 />
             )}
         </div>
+    );
+}
+
+function MissionCard({ mision, onSelect }) {
+    const completada = Boolean(mision.completada);
+    const meta = mision.meta || 1;
+    const progreso = mision.progreso ?? 0;
+    const porcentaje = completada
+        ? 100
+        : Math.min(100, Math.round((progreso / meta) * 100));
+
+    const requiereFoto = Boolean(
+        mision.requiereFoto ||
+        mision.tipo === 'FOTO' ||
+        /foto|fotograf|selfie|captur/i.test(mision.titulo || '') ||
+        /foto|fotograf|selfie|captur/i.test(mision.instrucciones || mision.descripcion || '')
+    );
+
+    const requiereQR = Boolean(
+        mision.requiereQR ||
+        mision.tipo === 'QR' ||
+        /qr|código\s*qr|escan/i.test(mision.titulo || '') ||
+        /qr|código\s*qr|escan/i.test(mision.instrucciones || mision.descripcion || '')
+    );
+
+    const esCheckin = Boolean(
+        mision.tipo === 'VISITA' ||
+        /check-?in|gps/i.test(mision.titulo || '') ||
+        /check-?in|gps/i.test(mision.instrucciones || mision.descripcion || '')
+    );
+
+    const etiquetaTipo = requiereFoto
+        ? 'Foto'
+        : requiereQR
+            ? 'QR'
+            : esCheckin
+                ? 'Ubicación'
+                : null;
+
+    const Icono = completada
+        ? CheckCircle2
+        : requiereFoto
+            ? Camera
+            : requiereQR
+                ? QrCode
+                : esCheckin
+                    ? MapPin
+                    : Target;
+
+    return (
+        <button
+            type="button"
+            className={`mission-min-card${completada ? ' is-done' : ''}`}
+            onClick={() => onSelect(mision)}
+        >
+            <span className={`mission-min-icon${completada ? ' is-done' : ''}`} aria-hidden="true">
+                <Icono size={18} strokeWidth={2.1} />
+            </span>
+
+            <span className="mission-min-body">
+                <span className="mission-min-top">
+                    <span className="mission-min-title">{mision.titulo}</span>
+                </span>
+                <span className="mission-min-desc">
+                    {mision.instrucciones || mision.descripcion || 'Completá esta misión para ganar XP.'}
+                </span>
+                <span className="mission-min-meta">
+                    {etiquetaTipo && <span className="mission-min-tag">{etiquetaTipo}</span>}
+                    {meta > 1 && <span className="mission-min-count">{completada ? `${meta}/${meta}` : `${progreso}/${meta}`}</span>}
+                    {completada && <span className="mission-min-done-label">Completada</span>}
+                </span>
+                {meta > 1 && (
+                    <span className="mission-min-bar">
+                        <span className="mission-min-bar-fill" style={{ width: `${porcentaje}%` }} />
+                    </span>
+                )}
+            </span>
+
+            <span className="mission-min-right">
+                <span className="mission-min-xp">+{mision.xp} XP</span>
+                <ChevronRight size={15} className="mission-min-chevron" aria-hidden="true" />
+            </span>
+        </button>
     );
 }
 

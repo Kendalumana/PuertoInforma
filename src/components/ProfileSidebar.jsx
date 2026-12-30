@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, Lock, Pencil, X } from 'lucide-react';
+import MonedaFaro from './MonedaFaro';
 import { ObtenerLogoRango } from './AnimalLogos';
 
 const roles = {
@@ -53,7 +54,8 @@ function ProfileSidebar({
         ?? session?.user?.email?.split('@')[0]
         ?? 'Mi perfil';
 
-    const esNombreGenerado = /^user[_-]?\w{8,}$/i.test(nombreUsuario) || /^[a-f0-9]{16,}$/i.test(nombreUsuario);
+    const esNombreGenerado = /^(?:user|usuario)[_-]?[a-f0-9-]{8,}$/i.test(nombreUsuario)
+        || /^[a-f0-9-]{16,}$/i.test(nombreUsuario);
 
     const abrirEdicionNombre = () => {
         const sugerido = esNombreGenerado
@@ -205,11 +207,7 @@ function ProfileSidebar({
                         <span className="stat-label">PUNTOS</span>
                         <div className="puntos-stat-value-wrap">
                             <span className="puntos-coin-ring">
-                                <img
-                                    src="/moneda-faro.png"
-                                    alt="Moneda de Puntarenas"
-                                    className="puntos-stat-icon"
-                                />
+                                <MonedaFaro />
                             </span>
                             <span className="stat-value">{puntosActuales}</span>
                         </div>
@@ -344,8 +342,9 @@ function ProfileSidebar({
                             <X size={18} />
                         </button>
                         <div className="perfil-collectible-stage coin">
-                            <img src="/moneda-faro.png" alt="Moneda El Faro — Provincia de Puntarenas" className="perfil-collectible-img" />
+                            <MonedaFaro interactiva />
                         </div>
+                        <p className="faro-ayuda">Tocá o deslizá para girar</p>
                         <span className="perfil-collectible-tag">MONEDA OFICIAL</span>
                         <h3 className="perfil-collectible-title">El Faro · Puntarenas</h3>
                         <p className="perfil-collectible-balance">{puntosActuales} puntos</p>

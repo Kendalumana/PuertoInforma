@@ -7,6 +7,7 @@ function MapSearchPanel({
     categories,
     categoryColors,
     error,
+    onRetry,
     favorites,
     filteredPlaces,
     loading,
@@ -134,6 +135,7 @@ function MapSearchPanel({
                 }}>
                     <span>⚠️</span>
                     <span>{error}</span>
+                    {onRetry && <button type="button" onClick={onRetry}>Reintentar</button>}
                 </div>
             )}
 
@@ -150,7 +152,7 @@ function MapSearchPanel({
                             <SkeletonList count={5} />
                         </div>
                     )}
-                    {!loading && !error && (
+                    {!loading && !onRetry && (
                         <div className="results-list">
                             {filteredPlaces.length > 0 ? (
                                 <>

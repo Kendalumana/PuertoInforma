@@ -9,6 +9,7 @@ import { jwtDecode } from 'jwt-decode';
 import './styles/Index.css';
 
 // ── Carga inmediata: Login y Registro son las rutas de entrada ──
+import GuiaInicial from './components/GuiaInicial';
 import Login from './components/Login';
 import Navbar from './components/Navbar';
 import FloatingNav from './components/FloatingNav';
@@ -215,6 +216,7 @@ function App() {
                 </Routes>
             </Suspense>
             <FloatingNav />
+            <GuiaInicial />
         </ErrorBoundary>
     );
 }

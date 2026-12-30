@@ -1,3 +1,4 @@
+import { activarGuia } from '../api/guia';
 // ============================================================
 // Registro.jsx — Meaple
 // FLUJO: email + password + nombreUsuario + rol
@@ -89,6 +90,7 @@ function Registro() {
                 return;
             }
             await iniciarSesionCorreo(supabase.auth, tokenRecibido, data?.correo || email.trim(), data?.refreshToken);
+            activarGuia();
             navigate('/');
 
         } catch (err) {

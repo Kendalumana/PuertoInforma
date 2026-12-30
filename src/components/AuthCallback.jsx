@@ -1,3 +1,4 @@
+import { activarGuia } from '../api/guia';
 import { guardarSesionCorreo } from '../api/sesionCorreo';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -36,6 +37,7 @@ function AuthCallback() {
                 const tokenStr = typeof backendToken === 'string' ? backendToken : backendToken?.token;
                 if (controller.signal.aborted) return;
                 guardarSesionCorreo(tokenStr, email);
+                if (response.data?.primerIngreso) activarGuia();
                 navigate('/', { replace: true });
             } catch (err) {
                 if (controller.signal.aborted) return;
