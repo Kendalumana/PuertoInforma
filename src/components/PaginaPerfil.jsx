@@ -78,6 +78,11 @@ async function guardarAvatar(tipo, valor, usuarioId) {
   }
 }
 
+async function guardarNombreUsuario(nombreUsuario, usuarioId) {
+  const response = await axiosPrivate.put('/perfil/nombre', { nombreUsuario, usuarioId });
+  return response.data;
+}
+
 // Distingue timeout de otros errores
 function mensajeError(err) {
   const esTimeout = err?.code === 'ECONNABORTED' || err?.message?.includes('timeout');
@@ -276,6 +281,23 @@ function PaginaPerfil() {
     }
   };
 
+  const handleActualizarNombre = async (nuevoNombre) => {
+    const resolvedId = userId || session?.user?.id;
+    if (!resolvedId) {
+      throw new Error('No hay sesión activa. Iniciá sesión nuevamente.');
+    }
+    try {
+      const data = await guardarNombreUsuario(nuevoNombre, resolvedId);
+      const finalName = data?.nombreUsuario || nuevoNombre.trim();
+      setPerfil((prev) => (prev ? { ...prev, nombreUsuario: finalName } : prev));
+      localStorage.setItem('nombreUsuario', finalName);
+      return finalName;
+    } catch (err) {
+      const msg = err?.response?.data?.message || 'No se pudo guardar tu nombre. Intentá otro.';
+      throw new Error(msg);
+    }
+  };
+
   const formatearFecha = (isoString) => {
     if (!isoString) return '—';
     return new Date(isoString).toLocaleDateString('es-CR', {
@@ -356,6 +378,7 @@ function PaginaPerfil() {
           isAvatarSaving={guardandoAvatar}
           onSelectAvatar={handleSeleccionarEmoji}
           onUploadAvatar={handleSubirAvatar}
+          onUpdateNombre={handleActualizarNombre}
           onToggleAvatarSelector={() => setMostrarSelector(valor => !valor)}
           perfil={perfil}
           rangoActual={rangoActual}
