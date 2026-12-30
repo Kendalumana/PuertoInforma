@@ -1,12 +1,6 @@
 import { useState, useMemo } from 'react';
+import { Camera, CheckCircle2, ChevronRight, MapPin, QrCode, Target } from 'lucide-react';
 import MisionModal from './MisionModal';
-
-const GRADIENTS = [
-    'linear-gradient(45deg, #2D2D2D, #4a5568)',
-    'linear-gradient(45deg, #2D2D2D, #2b6cb0)',
-    'linear-gradient(45deg, #1A202C, #E8621A)',
-    'linear-gradient(45deg, #2D2D2D, #805AD5)'
-];
 
 const ANIMALES_POR_NIVEL = {
     1: { nombre: 'Cangrejo', icono: '🦀' },
@@ -120,8 +114,8 @@ function MissionList({ misiones = [], perfilMisiones = [], tabActiva = 'todas', 
                 </div>
             )}
 
-            {misionesFiltradas.length === 0 && <p>No hay misiones disponibles para este filtro.</p>}
-            <div className="missions-grid">
+            {misionesFiltradas.length === 0 && <p className="mission-empty">No hay misiones disponibles para este filtro.</p>}
+            <div className="missions-minimal-list">
                 {misionesFiltradas.map((mision, index) => {
                     const completada = Boolean(mision.completada);
                     const meta = mision.meta || 1;
@@ -130,9 +124,6 @@ function MissionList({ misiones = [], perfilMisiones = [], tabActiva = 'todas', 
                         ? 100
                         : Math.min(100, Math.round((progreso / meta) * 100));
 
-                    const contador = completada ? `${meta}/${meta}` : `${progreso}/${meta}`;
-
-                    // Detección de requerimientos especiales para badges visuales
                     const requiereFoto = Boolean(
                         mision.requiereFoto ||
                         mision.tipo === 'FOTO' ||
@@ -153,70 +144,59 @@ function MissionList({ misiones = [], perfilMisiones = [], tabActiva = 'todas', 
                         /check-?in|gps/i.test(mision.instrucciones || mision.descripcion || '')
                     );
 
+                    const etiquetaTipo = requiereFoto
+                        ? 'Foto'
+                        : requiereQR
+                            ? 'QR'
+                            : esCheckin
+                                ? 'Ubicación'
+                                : null;
+
+                    const Icono = completada
+                        ? CheckCircle2
+                        : requiereFoto
+                            ? Camera
+                            : requiereQR
+                                ? QrCode
+                                : esCheckin
+                                    ? MapPin
+                                    : Target;
+
                     return (
-                        <div
+                        <button
                             key={mision.id || mision.codigo || index}
-                            className="mission-card"
+                            type="button"
+                            className={`mission-min-card${completada ? ' is-done' : ''}`}
                             onClick={() => setMisionParaModal(mision)}
-                            style={{
-                                cursor: 'pointer',
-                                position: 'relative',
-                                transition: 'all 0.2s'
-                            }}
-                            title="Ver detalle de la misión"
                         >
-                            <div className="mission-img" style={{
-                                background: GRADIENTS[index % GRADIENTS.length]
-                            }}>
-                                <div style={{ display: 'flex', gap: '0.4rem', position: 'absolute', top: '10px', right: '10px' }}>
-                                    {requiereFoto && (
-                                        <div className="xp-pill" style={{ background: 'rgba(76, 175, 80, 0.9)', color: '#fff', fontSize: '0.72rem' }}>
-                                            📷 Foto
-                                        </div>
-                                    )}
-                                    {requiereQR && (
-                                        <div className="xp-pill" style={{ background: 'rgba(33, 150, 243, 0.9)', color: '#fff', fontSize: '0.72rem' }}>
-                                            ⚡ QR
-                                        </div>
-                                    )}
-                                    {esCheckin && (
-                                        <div className="xp-pill" style={{ background: 'rgba(156, 39, 176, 0.9)', color: '#fff', fontSize: '0.72rem' }}>
-                                            📍 GPS
-                                        </div>
-                                    )}
-                                    <div className="xp-pill">
-                                        +{mision.xp || mision.xpRecompensa} XP
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="mission-content">
-                                <div className="mission-header">
-                                    <h3 className="mission-title">
-                                        {mision.titulo}
-                                    </h3>
-                                    <span className={`status-badge ${completada ? 'completed' : ''}`}>
-                                        {completada ? 'COMPLETADO' : 'PENDIENTE'}
+                            <span className={`mission-min-icon${completada ? ' is-done' : ''}`} aria-hidden="true">
+                                <Icono size={18} strokeWidth={2.1} />
+                            </span>
+
+                            <span className="mission-min-body">
+                                <span className="mission-min-top">
+                                    <span className="mission-min-title">{mision.titulo}</span>
+                                </span>
+                                <span className="mission-min-desc">
+                                    {mision.instrucciones || mision.descripcion || 'Completá esta misión para ganar XP.'}
+                                </span>
+                                <span className="mission-min-meta">
+                                    {etiquetaTipo && <span className="mission-min-tag">{etiquetaTipo}</span>}
+                                    {meta > 1 && <span className="mission-min-count">{completada ? `${meta}/${meta}` : `${progreso}/${meta}`}</span>}
+                                    {completada && <span className="mission-min-done-label">Completada</span>}
+                                </span>
+                                {meta > 1 && (
+                                    <span className="mission-min-bar">
+                                        <span className="mission-min-bar-fill" style={{ width: `${porcentaje}%` }} />
                                     </span>
-                                </div>
-                                <p className="mission-desc">
-                                    {mision.instrucciones || mision.descripcion || 'Completa esta misión para ganar recompensas.'}
-                                </p>
-                                <div className="mission-progress-container">
-                                    <div className="mission-progress-header">
-                                        <span>Progreso</span>
-                                        <span>{contador}</span>
-                                    </div>
-                                    <div className="xp-barra">
-                                        <div
-                                            className="xp-relleno"
-                                            style={{
-                                                width: `${porcentaje}%`
-                                            }}
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                                )}
+                            </span>
+
+                            <span className="mission-min-right">
+                                <span className="mission-min-xp">+{mision.xp || mision.xpRecompensa} XP</span>
+                                <ChevronRight size={15} className="mission-min-chevron" aria-hidden="true" />
+                            </span>
+                        </button>
                     );
                 })}
             </div>
