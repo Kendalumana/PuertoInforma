@@ -1,5 +1,6 @@
 import { renovarSesion, limpiarSesion } from './sesionCorreo';
 import axios from 'axios';
+import { instalarRecuperacion } from './recuperacion.js';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { supabase } from '../lib/supabase';
 import { jwtDecode } from 'jwt-decode';
@@ -84,12 +85,14 @@ async function capacitorHttpAdapter(config) {
 const nativeAdapter = Capacitor.isNativePlatform() ? capacitorHttpAdapter : undefined;
 
 // Instancia pública (sin token)
-export default axios.create({
+const axiosPublic = axios.create({
     baseURL: BASE_URL,
     headers: { 'Content-Type': 'application/json' },
     timeout: 60000,
     ...(nativeAdapter ? { adapter: nativeAdapter } : {}),
 });
+
+export default axiosPublic;
 
 // Instancia privada (con token automático)
 export const axiosPrivate = axios.create({
@@ -98,6 +101,9 @@ export const axiosPrivate = axios.create({
     timeout: 60000,
     ...(nativeAdapter ? { adapter: nativeAdapter } : {}),
 });
+
+instalarRecuperacion(axiosPublic);
+instalarRecuperacion(axiosPrivate);
 
 // ── Función auxiliar: obtiene el token más fresco posible ──
 async function obtenerToken() {

@@ -53,7 +53,8 @@ function ProfileSidebar({
         ?? session?.user?.email?.split('@')[0]
         ?? 'Mi perfil';
 
-    const esNombreGenerado = /^user[_-]?\w{8,}$/i.test(nombreUsuario) || /^[a-f0-9]{16,}$/i.test(nombreUsuario);
+    const esNombreGenerado = /^(?:user|usuario)[_-]?[a-f0-9-]{8,}$/i.test(nombreUsuario)
+        || /^[a-f0-9-]{16,}$/i.test(nombreUsuario);
 
     const abrirEdicionNombre = () => {
         const sugerido = esNombreGenerado

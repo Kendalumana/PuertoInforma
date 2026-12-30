@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
-import { axiosPrivate } from '../api/axios';
+import axios, { axiosPrivate } from '../api/axios';
 
 import MiniCard from './MiniCard';
 import Navbar from './Navbar';
@@ -56,6 +56,8 @@ function MapaView() {
     const [selectedPlace, setSelectedPlace] = useState(null);
     const [activeChip, setActiveChip] = useState(() => location.state?.flyTo ? 7 : "");
     const [searchQuery, setSearchQuery] = useState(() => location.state?.label || "");
+    const [falloCatalogo, setFalloCatalogo] = useState(false);
+    const [intento, setIntento] = useState(0);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [previewPlace, setPreviewPlace] = useState(null);
@@ -82,6 +84,8 @@ function MapaView() {
     const mapRef = useRef(null);
     const markersLayer = useRef(L.layerGroup());
     const userMarkerLayer = useRef(L.layerGroup());
+    const lastLocationSyncRef = useRef(0);
+    const locationSyncActiveRef = useRef(false);
     // Capturamos el state UNA VEZ al montar para no usarlo como dependency
     const flyToStateRef = useRef(location.state);
 
@@ -90,9 +94,13 @@ function MapaView() {
     }, [favorites]);
 
     useEffect(() => {
-        axiosPrivate.get('/lugar')
+        const controller = new AbortController();
+        setLoading(true);
+        setFalloCatalogo(false);
+        axios.get('/lugar', { signal: controller.signal })
             .then(res => {
-                const lugares = res.data;
+                if (controller.signal.aborted) return;
+                const lugares = Array.isArray(res.data) ? res.data : [];
                 setAllPlaces(lugares);
                 const validIds = new Set(lugares.map(l => l.id));
                 setFavorites(prev => prev.filter(id => validIds.has(id)));
@@ -106,9 +114,30 @@ function MapaView() {
                 });
                 setCategories(cats);
             })
-            .catch(() => setError('No se pudieron cargar los lugares. Intentá de nuevo.'))
-            .finally(() => setLoading(false));
-    }, []);
+            .catch(err => {
+                if (controller.signal.aborted || err?.code === 'ERR_CANCELED') return;
+                setFalloCatalogo(true);
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) setLoading(false);
+            });
+        return () => controller.abort();
+    }, [intento]);
+
+    useEffect(() => {
+        if (!falloCatalogo) return;
+        const reintentar = () => {
+            if (navigator.onLine && !document.hidden) setIntento(n => n + 1);
+        };
+        const timer = setInterval(reintentar, 30000);
+        window.addEventListener('online', reintentar);
+        document.addEventListener('visibilitychange', reintentar);
+        return () => {
+            clearInterval(timer);
+            window.removeEventListener('online', reintentar);
+            document.removeEventListener('visibilitychange', reintentar);
+        };
+    }, [falloCatalogo]);
 
     useEffect(() => {
         const mapElement = mapRef.current;
@@ -178,18 +207,26 @@ function MapaView() {
                     userMarker.bindPopup('<b>📍 Tu ubicación actual</b><br/>En tiempo real');
                     userMarkerLayer.current.addLayer(userMarker);
 
-                    // Enviar ubicación al backend
-                    try {
-                        const localToken = localStorage.getItem('token');
-                        if (localToken) {
-                            const payload = JSON.parse(atob(localToken.split('.')[1]));
-                            const userId = payload.id || payload.sub || payload.usuarioId || payload.userId;
-                            if (userId) {
-                                await axiosPrivate.put(`/usuario/${userId}/ubicacion`, { latitud: lat, longitud: lng });
+                    // Enviar ubicación al backend (máximo cada 30s, sin saturar si el token venció)
+                    const ahora = Date.now();
+                    if (!locationSyncActiveRef.current && ahora - lastLocationSyncRef.current >= 30000) {
+                        try {
+                            const localToken = localStorage.getItem('token');
+                            if (localToken && localToken.includes('.')) {
+                                const payload = JSON.parse(atob(localToken.split('.')[1]));
+                                const tokenVigente = !payload.exp || payload.exp * 1000 > ahora;
+                                const userId = payload.id || payload.sub || payload.usuarioId || payload.userId;
+                                if (userId && tokenVigente) {
+                                    lastLocationSyncRef.current = ahora;
+                                    locationSyncActiveRef.current = true;
+                                    await axiosPrivate.put(`/usuario/${userId}/ubicacion`, { latitud: lat, longitud: lng }, { timeout: 8000 });
+                                }
                             }
+                        } catch (e) {
+                            console.warn("No se pudo actualizar la ubicación en el backend", e);
+                        } finally {
+                            locationSyncActiveRef.current = false;
                         }
-                    } catch (e) {
-                        console.warn("No se pudo actualizar la ubicación en el backend", e);
                     }
                 },
                 (err) => {
@@ -369,7 +406,8 @@ function MapaView() {
                 activeChip={activeChip}
                 categories={categories}
                 categoryColors={categoryColors}
-                error={error}
+                error={falloCatalogo ? 'No se pudieron cargar los lugares.' : error}
+                onRetry={falloCatalogo ? () => setIntento(n => n + 1) : undefined}
                 favorites={favorites}
                 filteredPlaces={filteredPlaces}
                 loading={loading}
