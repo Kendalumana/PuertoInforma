@@ -26,30 +26,29 @@ const PaginaFerry     = lazy(() => import('./components/PaginaFerry'));
 const PaginaNoticias  = lazy(() => import('./components/PaginaNoticias'));
 const PaginaComunidad = lazy(() => import('./components/PaginaComunidad'));
 
-// ── Pantalla de carga mientras el chunk se descarga ──
+// ── Pantalla de carga fluida estilo ola mientras el chunk se descarga ──
 function PantallaCarga() {
+    const wavePath = 'M0,38 C120,10 240,66 360,38 C480,10 600,66 720,38 L720,80 L0,80 Z';
     return (
-        <div style={{
-            minHeight: '100vh',
-            background: 'radial-gradient(circle at 50% 50%, #2A1A10 0%, #0D0D0D 80%)',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '1rem',
-        }}>
-            <div style={{
-                width: '48px',
-                height: '48px',
-                border: '4px solid rgba(232, 98, 26, 0.2)',
-                borderTopColor: '#E8621A',
-                borderRadius: '50%',
-                animation: 'spin 0.8s linear infinite',
-            }} />
-            <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-            <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.85rem', fontFamily: 'Inter, sans-serif' }}>
-                Cargando...
-            </p>
+        <div className="wave-screen-loader" role="status" aria-live="polite" aria-label="Cargando">
+            <div className="wave-bars" aria-hidden="true">
+                <span className="wave-bar" />
+                <span className="wave-bar" />
+                <span className="wave-bar" />
+                <span className="wave-bar" />
+                <span className="wave-bar" />
+            </div>
+            <p className="wave-brand-text">Cargando Meaple...</p>
+            <div className="wave-horizon" aria-hidden="true">
+                <div className="wave-track">
+                    <svg viewBox="0 0 720 80" preserveAspectRatio="none">
+                        <path d={wavePath} fill="rgba(232, 98, 26, 0.2)" />
+                    </svg>
+                    <svg viewBox="0 0 720 80" preserveAspectRatio="none">
+                        <path d={wavePath} fill="rgba(232, 98, 26, 0.2)" />
+                    </svg>
+                </div>
+            </div>
         </div>
     );
 }

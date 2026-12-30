@@ -11,17 +11,65 @@
 /*@import './Buses.css';*/
 @import './Immersive.css';
 
-/* ==== SKELETON STYLES ==== */
-.skeleton {
-    background: linear-gradient(90deg, #2a2a2a 25%, #3a3a3a 50%, #2a2a2a 75%);
-    background-size: 200% 100%;
-    animation: shimmer 1.5s infinite;
-    border-radius: 4px;
+/* ==== SKELETON & WAVE LOADING SYSTEM (estilo ola fluido) ==== */
+@keyframes meapleOla {
+    0% { background-position: 180% 0; }
+    100% { background-position: -120% 0; }
 }
 
-@keyframes shimmer {
-    0% { background-position: -200% 0; }
-    100% { background-position: 200% 0; }
+@keyframes meapleOlaFloat {
+    0%, 100% { transform: translateY(0) scaleY(1); opacity: 0.72; }
+    50% { transform: translateY(-7px) scaleY(1.12); opacity: 1; }
+}
+
+@keyframes meapleOlaSlide {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+}
+
+.skeleton,
+.skeleton-avatar,
+.skeleton-line,
+.skeleton-stat-box,
+.skeleton-bar,
+.skeleton-mission-img,
+.skeleton-noticia,
+.nc-sk-line,
+.sk-line,
+.sk-time,
+.sk-box,
+.sk-bar,
+.buses-chip-skeleton,
+.md-skeleton-line,
+.com-skeleton-card {
+    background: linear-gradient(
+        105deg,
+        #1e1e23 20%,
+        #2b2625 42%,
+        rgba(232, 98, 26, 0.2) 50%,
+        #2b2625 58%,
+        #1e1e23 80%
+    ) !important;
+    background-size: 240% 100% !important;
+    animation: meapleOla 1.55s cubic-bezier(0.4, 0, 0.2, 1) infinite !important;
+    border-radius: 8px;
+}
+
+.com-skeleton-card:nth-child(2),
+.skeleton-mission-card:nth-child(2) .skeleton-mission-img,
+.skeleton-noticia:nth-child(2) {
+    animation-delay: 0.14s !important;
+}
+
+.com-skeleton-card:nth-child(3),
+.skeleton-mission-card:nth-child(3) .skeleton-mission-img,
+.skeleton-noticia:nth-child(3) {
+    animation-delay: 0.28s !important;
+}
+
+.skeleton-mission-card:nth-child(4) .skeleton-mission-img,
+.skeleton-noticia:nth-child(4) {
+    animation-delay: 0.42s !important;
 }
 
 .skeleton-text {
@@ -36,7 +84,96 @@
 
 .skeleton-card {
     pointer-events: none;
-    opacity: 0.8;
+    opacity: 0.92;
+}
+
+/* Loader de pantalla completa estilo ola */
+.wave-screen-loader {
+    min-height: 100vh;
+    background: radial-gradient(circle at 50% 42%, #2a1a10 0%, #0d0d0f 78%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.15rem;
+    overflow: hidden;
+    position: relative;
+}
+
+.wave-bars {
+    display: flex;
+    align-items: center;
+    gap: 0.42rem;
+    height: 36px;
+}
+
+.wave-bar {
+    width: 6px;
+    height: 22px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #ffb88c 0%, #E8621A 100%);
+    box-shadow: 0 0 12px rgba(232, 98, 26, 0.45);
+    animation: meapleOlaFloat 1.15s ease-in-out infinite;
+}
+
+.wave-bar:nth-child(2) { height: 30px; animation-delay: 0.12s; }
+.wave-bar:nth-child(3) { height: 36px; animation-delay: 0.24s; }
+.wave-bar:nth-child(4) { height: 28px; animation-delay: 0.36s; }
+.wave-bar:nth-child(5) { height: 20px; animation-delay: 0.48s; }
+
+.wave-brand-text {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 0.86rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    font-family: 'Inter', system-ui, sans-serif;
+}
+
+.wave-horizon {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 76px;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0.55;
+}
+
+.wave-track {
+    display: flex;
+    width: 200%;
+    height: 100%;
+    animation: meapleOlaSlide 6s linear infinite;
+}
+
+.wave-track svg {
+    width: 50%;
+    height: 100%;
+    flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skeleton,
+    .skeleton-avatar,
+    .skeleton-line,
+    .skeleton-stat-box,
+    .skeleton-bar,
+    .skeleton-mission-img,
+    .skeleton-noticia,
+    .nc-sk-line,
+    .sk-line,
+    .sk-time,
+    .sk-box,
+    .sk-bar,
+    .buses-chip-skeleton,
+    .md-skeleton-line,
+    .com-skeleton-card,
+    .wave-bar,
+    .wave-track {
+        animation: none !important;
+    }
 }
 
 /* ==== LAZY IMAGE STYLES ==== */
