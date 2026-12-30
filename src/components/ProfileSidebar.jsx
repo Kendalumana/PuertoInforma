@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Lock, X } from 'lucide-react';
+import { Check, Lock, Pencil, X } from 'lucide-react';
 import { ObtenerLogoRango } from './AnimalLogos';
 
 const roles = {
@@ -21,6 +21,7 @@ function ProfileSidebar({
     isAvatarSaving,
     onSelectAvatar,
     onUploadAvatar,
+    onUpdateNombre,
     onToggleAvatarSelector,
     perfil,
     rangoActual,
@@ -33,6 +34,10 @@ function ProfileSidebar({
 }) {
     const [monedaAbierta, setMonedaAbierta] = useState(false);
     const [rangoDetalle, setRangoDetalle] = useState(null);
+    const [editandoNombre, setEditandoNombre] = useState(false);
+    const [nombreBorrador, setNombreBorrador] = useState('');
+    const [guardandoNombre, setGuardandoNombre] = useState(false);
+    const [errorNombre, setErrorNombre] = useState(null);
 
     const puntosActuales = perfil?.puntosTotales ?? perfil?.puntos ?? experiencia ?? 0;
 
@@ -47,6 +52,36 @@ function ProfileSidebar({
         ?? localStorage.getItem('email')?.split('@')[0]
         ?? session?.user?.email?.split('@')[0]
         ?? 'Mi perfil';
+
+    const esNombreGenerado = /^user[_-]?\w{8,}$/i.test(nombreUsuario) || /^[a-f0-9]{16,}$/i.test(nombreUsuario);
+
+    const abrirEdicionNombre = () => {
+        const sugerido = esNombreGenerado
+            ? (session?.user?.user_metadata?.full_name || session?.user?.user_metadata?.name || '')
+            : nombreUsuario;
+        setNombreBorrador(sugerido);
+        setErrorNombre(null);
+        setEditandoNombre(true);
+    };
+
+    const guardarNombre = async (e) => {
+        e.preventDefault();
+        const limpio = nombreBorrador.trim().replace(/\s+/g, ' ');
+        if (limpio.length < 3 || limpio.length > 30) {
+            setErrorNombre('Debe tener entre 3 y 30 caracteres.');
+            return;
+        }
+        setGuardandoNombre(true);
+        setErrorNombre(null);
+        try {
+            if (onUpdateNombre) await onUpdateNombre(limpio);
+            setEditandoNombre(false);
+        } catch (err) {
+            setErrorNombre(err?.message || 'No se pudo guardar el nombre.');
+        } finally {
+            setGuardandoNombre(false);
+        }
+    };
 
     const rol = roles[perfil?.usuario?.rol];
 
@@ -109,7 +144,52 @@ function ProfileSidebar({
                     )}
                 </div>
 
-                <h2 className="profile-name">{nombreUsuario}</h2>
+                {editandoNombre ? (
+                    <form className="profile-name-form" onSubmit={guardarNombre}>
+                        <input
+                            type="text"
+                            maxLength={30}
+                            autoFocus
+                            value={nombreBorrador}
+                            onChange={(e) => setNombreBorrador(e.target.value)}
+                            placeholder="Tu nombre o alias"
+                            aria-label="Nuevo nombre de perfil"
+                            disabled={guardandoNombre}
+                        />
+                        <button type="submit" className="profile-name-save" disabled={guardandoNombre} aria-label="Guardar nombre">
+                            <Check size={16} />
+                        </button>
+                        <button
+                            type="button"
+                            className="profile-name-cancel"
+                            onClick={() => { setEditandoNombre(false); setErrorNombre(null); }}
+                            aria-label="Cancelar"
+                        >
+                            <X size={16} />
+                        </button>
+                    </form>
+                ) : (
+                    <div className="profile-name-row">
+                        <h2 className="profile-name">{nombreUsuario}</h2>
+                        {onUpdateNombre && (
+                            <button
+                                type="button"
+                                className="profile-name-edit-btn"
+                                onClick={abrirEdicionNombre}
+                                aria-label="Cambiar nombre de perfil"
+                                title="Cambiar nombre"
+                            >
+                                <Pencil size={15} />
+                            </button>
+                        )}
+                    </div>
+                )}
+                {errorNombre && <p className="profile-name-error">{errorNombre}</p>}
+                {!editandoNombre && esNombreGenerado && onUpdateNombre && (
+                    <button type="button" className="profile-name-prompt" onClick={abrirEdicionNombre}>
+                        ✨ Tocá acá para elegir tu nombre de usuario
+                    </button>
+                )}
                 {rol && <p className="profile-account-role">Cuenta · {rol}</p>}
                 <div className="profile-rank-badge">
                     {nombreRangoBadge}

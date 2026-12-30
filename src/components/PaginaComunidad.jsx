@@ -526,31 +526,6 @@ function PaginaComunidad() {
                             </button>
                         )}
                     </div>
-
-                    {!postIdParam && lugares.length > 0 && (
-                        <div className="com-panel">
-                            <h3 className="com-panel-subtitle">Filtrar por lugar</h3>
-                            <div className="com-filter-chips">
-                                <button
-                                    type="button"
-                                    className={`com-chip${!lugarIdFiltro ? ' active' : ''}`}
-                                    onClick={() => seleccionarFiltroLugar('')}
-                                >
-                                    Todos
-                                </button>
-                                {lugares.slice(0, 12).map((lugar) => (
-                                    <button
-                                        key={lugar.id}
-                                        type="button"
-                                        className={`com-chip${String(lugarIdFiltro) === String(lugar.id) ? ' active' : ''}`}
-                                        onClick={() => seleccionarFiltroLugar(lugar.id)}
-                                    >
-                                        {lugar.nombre}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    )}
                 </aside>
 
                 {/* Columna central: muro o detalle */}
@@ -567,7 +542,16 @@ function PaginaComunidad() {
                                 </h2>
                                 {lugarActivoNombre && (
                                     <p className="com-active-filter">
-                                        Filtrando por <strong>{lugarActivoNombre}</strong>
+                                        {lugarActivoNombre}{' '}
+                                        <button
+                                            type="button"
+                                            className="com-chip"
+                                            style={{ marginLeft: '0.35rem', padding: '0.15rem 0.5rem' }}
+                                            onClick={() => seleccionarFiltroLugar('')}
+                                            aria-label="Quitar filtro de lugar"
+                                        >
+                                            × Quitar
+                                        </button>
                                     </p>
                                 )}
                             </div>
