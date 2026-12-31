@@ -3,39 +3,69 @@ import ReservationLink from './ReservationLink';
 function FerryScheduleList({ activeRoute, formatHora, formatearRestante, horarios, minutosHasta, proximasSalidas, tabDia }) {
     if (horarios.length === 0) return null;
 
+    const hayEnlace = horarios.some(h => h.enlaceReserva);
+
     return (
         <div className="transporte-horarios-full">
-            <h3 className="transporte-horarios-title">🚢 Todos los horarios — {activeRoute}</h3>
-            <div className="transporte-horarios-list">
-                {horarios.map((horario, index) => {
-                    const minutos = minutosHasta(horario.horaSalida);
-                    const pasado = tabDia === 'hoy' && minutos < 0;
-                    const esProximo = !pasado && proximasSalidas[0] === horario;
-
-                    return (
-                        <div
-                            key={horario.id || index}
-                            className={`transporte-horario-row ${pasado ? 'pasado' : ''} ${esProximo ? 'proximo' : ''}`}
-                        >
-                            <div className="transporte-row-hora">{formatHora(horario.horaSalida)}</div>
-                            <div className="transporte-row-info">
-                                <span className="transporte-row-nombre">{horario.embarcacionNombre || 'Naviera Tambor'}</span>
-                                {horario.esNocturno && <span className="badge-gray transporte-row-badge">Nocturno</span>}
-                                {esProximo && <span className="badge-orange transporte-row-badge">Próximo</span>}
-                            </div>
-                            <div className="transporte-row-estado">
-                                {pasado
-                                    ? <span className="transporte-row-salido">Salió</span>
-                                    : tabDia === 'manana'
-                                        ? <span className="transporte-row-restante">Mañana</span>
-                                        : <span className="transporte-row-restante">{formatearRestante(minutos)}</span>}
-                            </div>
-                            {!pasado && (
-                                <ReservationLink className="transporte-row-link" href={horario.enlaceReserva} label="Reservar" />
-                            )}
-                        </div>
-                    );
-                })}
+            <h3 className="transporte-horarios-title">Todos los horarios — {activeRoute}</h3>
+            <div className="bus-table-wrapper">
+                <table className="bus-schedule-table">
+                    <thead>
+                        <tr>
+                            <th>Salida</th>
+                            <th>Naviera</th>
+                            <th>Estado</th>
+                            {hayEnlace && <th>Boleto</th>}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {horarios.map((horario, index) => {
+                            const minutos = minutosHasta(horario.horaSalida);
+                            const pasado = tabDia === 'hoy' && minutos < 0;
+                            const esProximo = !pasado && proximasSalidas[0] === horario;
+                            return (
+                                <tr
+                                    key={horario.id || index}
+                                    className={`${pasado ? 'is-past' : ''} ${esProximo ? 'is-next' : ''}`}
+                                >
+                                    <td className="bus-td-time">
+                                        <span>{formatHora(horario.horaSalida)}</span>
+                                        {esProximo && <span className="badge-orange bus-table-badge">Próximo</span>}
+                                    </td>
+                                    <td>
+                                        <span className="bus-td-service">{horario.embarcacionNombre || 'Naviera Tambor'}</span>
+                                        <span className="bus-td-operator">
+                                            {horario.terminalNombre || horario.origen}
+                                            {horario.esNocturno ? ' · Nocturno' : ''}
+                                        </span>
+                                    </td>
+                                    <td className="bus-td-status">
+                                        {pasado ? (
+                                            <span className="transporte-row-salido">Salió</span>
+                                        ) : tabDia === 'manana' ? (
+                                            <span className="transporte-row-restante">Mañana</span>
+                                        ) : (
+                                            <span className="transporte-row-restante">{formatearRestante(minutos)}</span>
+                                        )}
+                                    </td>
+                                    {hayEnlace && (
+                                        <td>
+                                            {!pasado && horario.enlaceReserva ? (
+                                                <ReservationLink
+                                                    className="transporte-row-link"
+                                                    href={horario.enlaceReserva}
+                                                    label="Reservar"
+                                                />
+                                            ) : (
+                                                <span className="bus-td-muted">—</span>
+                                            )}
+                                        </td>
+                                    )}
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
             </div>
         </div>
     );

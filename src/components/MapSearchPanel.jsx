@@ -1,3 +1,4 @@
+import { reportarEvento } from '../hooks/useEventoMision';
 import { useRef, useState } from 'react';
 import LazyImage from './LazyImage';
 import { SkeletonList } from './Skeleton';
@@ -19,11 +20,13 @@ function MapSearchPanel({
     onSearchChange,
     onSuggestionClick,
     onToggleFavorite,
+    onCerrarVistaPrevia,
     resultadosVisibles,
     searchQuery,
     selectedPlace,
     showFavorites,
     suggestions,
+    vistaPrevia,
 }) {
     const [exploring, setExploring] = useState(false);
     const [suggesting, setSuggesting] = useState(false);
@@ -32,6 +35,8 @@ function MapSearchPanel({
 
     function explore(event) {
         event.preventDefault();
+        if (searchQuery.trim()) reportarEvento('lugar_buscar');
+        onCerrarVistaPrevia();
         setSuggesting(false);
         setExploring(true);
         requestAnimationFrame(() => results.current?.focus({ preventScroll: true }));
@@ -39,6 +44,12 @@ function MapSearchPanel({
 
     return (
         <div className="immersive-left-panel">
+            {!hasFilters && !exploring && !selectedPlace && !vistaPrevia && (
+                <section className="mapa-bienvenida" aria-labelledby="mapa-bienvenida-titulo">
+                    <h2 id="mapa-bienvenida-titulo">Explorá Puntarenas</h2>
+                    <p>Descubrí lugares, consultá buses y ferry, y ganá XP mientras explorás.</p>
+                </section>
+            )}
             <form className="immersive-search-wrapper" role="search" onSubmit={explore}
                 onBlur={event => {
                     if (!event.currentTarget.contains(event.relatedTarget)) setSuggesting(false);
@@ -72,6 +83,7 @@ function MapSearchPanel({
                                 onMouseDown={event => event.preventDefault()}
                                 onClick={() => {
                                     setSuggesting(false);
+                                    reportarEvento('lugar_buscar');
                                     onSuggestionClick(suggestion);
                                     results.current?.focus({ preventScroll: true });
                                 }}
@@ -139,7 +151,9 @@ function MapSearchPanel({
                 </div>
             )}
 
-            {(hasFilters || exploring) && !selectedPlace && (
+            {vistaPrevia}
+
+            {(hasFilters || exploring) && !selectedPlace && !vistaPrevia && (
                 <section className="immersive-results-panel" ref={results} tabIndex={-1} aria-label="Lugares encontrados">
                     <div className="results-header">
                         <h2 className="results-title">Lugares</h2>

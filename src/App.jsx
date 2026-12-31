@@ -7,10 +7,14 @@ import { Component, lazy, Suspense, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { jwtDecode } from 'jwt-decode';
 import './styles/Index.css';
+import { obtenerCarga } from './api/cargaRutas';
 
 // ── Carga inmediata: Login y Registro son las rutas de entrada ──
+import ObjetivoMision from './components/ObjetivoMision';
+import AvisosMisiones from './components/AvisosMisiones';
 import GuiaInicial from './components/GuiaInicial';
 import Login from './components/Login';
+import Opciones from './components/Opciones';
 import Navbar from './components/Navbar';
 import FloatingNav from './components/FloatingNav';
 import Registro from './components/Registro';
@@ -20,12 +24,12 @@ import ResetPassword from './components/ResetPassword';
 
 // ── Carga diferida: rutas protegidas solo se descargan cuando el usuario las visita ──
 // Esto reduce el bundle inicial de ~700kB a ~150kB
-const MapaView       = lazy(() => import('./components/MapaView'));
+const MapaView       = lazy(obtenerCarga('/'));
 import PaginaPerfil from './components/PaginaPerfil';
-const PaginaBuses    = lazy(() => import('./components/PaginaBuses'));
-const PaginaFerry     = lazy(() => import('./components/PaginaFerry'));
-const PaginaNoticias  = lazy(() => import('./components/PaginaNoticias'));
-const PaginaComunidad = lazy(() => import('./components/PaginaComunidad'));
+const PaginaBuses    = lazy(obtenerCarga('/buses'));
+const PaginaFerry     = lazy(obtenerCarga('/ferry'));
+const PaginaNoticias  = lazy(obtenerCarga('/noticias'));
+const PaginaComunidad = lazy(obtenerCarga('/comunidad'));
 
 // ── Pantalla de carga fluida estilo ola mientras el chunk se descarga ──
 function PantallaCarga() {
@@ -100,8 +104,8 @@ class ErrorBoundary extends Component {
         return (
             <div style={{
                 minHeight: '100vh',
-                background: '#1A1A1A',
-                color: '#fff',
+                background: 'var(--negro)',
+                color: 'var(--blanco)',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
@@ -111,7 +115,7 @@ class ErrorBoundary extends Component {
                 gap: '1rem',
             }}>
                 <h2 style={{ margin: 0, fontSize: '1.25rem' }}>Algo salió mal al cargar esta pantalla</h2>
-                <p style={{ margin: 0, color: '#aaa', maxWidth: 320, fontSize: '0.9rem' }}>
+                <p style={{ margin: 0, color: 'var(--blanco-suave)', maxWidth: 320, fontSize: '0.9rem' }}>
                     Intentá recargar o volvé al mapa principal.
                 </p>
                 <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -203,6 +207,7 @@ function App() {
 
                     {/* Rutas de consulta pública — abiertas para visitantes y turistas */}
                     <Route path="/"         element={<MapaView />} />
+                    <Route path="/opciones" element={<Opciones />} />
                     <Route path="/buses"    element={<PaginaBuses />} />
                     <Route path="/ferry"    element={<PaginaFerry />} />
                     <Route path="/noticias" element={<PaginaNoticias />} />
@@ -217,6 +222,8 @@ function App() {
             </Suspense>
             <FloatingNav />
             <GuiaInicial />
+            <ObjetivoMision />
+            <AvisosMisiones />
         </ErrorBoundary>
     );
 }

@@ -1,0 +1,82 @@
+.opciones-page {
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at 50% 0, #e8621a14, transparent 55%), var(--negro);
+  padding: 108px 18px 116px;
+  color: var(--blanco);
+}
+.opciones-panel { max-width: 560px; margin: auto; }
+.opciones-panel h2, .opciones-proximas, .tema-nombre {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.opciones-panel h2 { font-size: 1.65rem; margin: 0 0 26px; }
+.opciones-panel h2 svg, .opciones-proximas svg { color: var(--naranja-texto); flex: none; }
+.opciones-panel fieldset, .opciones-proximas {
+  min-width: 0;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 22px;
+  padding: clamp(16px, 4vw, 26px);
+  box-shadow: var(--sombra);
+}
+.opciones-panel legend { float: left; width: 100%; font-weight: 750; font-size: 1.1rem; }
+.opciones-panel p { clear: both; font-size: .9rem; color: var(--blanco-suave); }
+.opciones-temas { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.opcion-tema {
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  border: 2px solid var(--borde);
+  border-radius: 16px;
+  padding: 6px;
+}
+.opcion-tema input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.opcion-tema:has(:checked) { border-color: var(--naranja); background: #e8621a0e; }
+.opcion-tema:focus-within { outline: 3px solid var(--naranja-texto); outline-offset: 3px; }
+.tema-muestra {
+  height: 112px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px;
+}
+.muestra-oscuro { background: linear-gradient(140deg,#363039,#13151c); color: #ffbc8c; --papel: #ffffff1c; }
+.muestra-claro { background: linear-gradient(140deg,#ffead7,#f5f4f2); color: #b4490e; --papel: #fff; }
+.muestra-tarjeta { padding: 10px; background: var(--papel); border-radius: 8px; }
+.muestra-tarjeta i { display: block; height: 5px; border-radius: 4px; width: 52%; background: currentColor; }
+.muestra-tarjeta i + i { margin-top: 6px; width: 80%; background: #9395a05c; }
+.tema-nombre { justify-content: space-between; font-size: .92rem; font-weight: 650; padding: 10px 5px 4px; }
+.tema-check { display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; border: 1px solid var(--borde); }
+.opcion-tema:has(:checked) .tema-check { background: var(--naranja); color: #fff; border: 0; }
+.opciones-proximas { margin-top: 16px; box-shadow: none; }
+.opciones-proximas h3 { font-size: 1rem; }
+.opciones-cuenta {
+  margin-top: 16px;
+  padding: clamp(16px, 4vw, 26px);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 22px;
+}
+.opciones-cuenta h3 { font-size: 1rem; margin: 0 0 12px; }
+.opciones-salir {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: transparent;
+  color: #ff9a9a;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  text-align: left;
+}
+[data-tema="claro"] .opciones-salir { color: #a32626; }
+.opciones-salir:hover:not(:disabled) { background: #e4484812; border-color: currentColor; }
+.opciones-salir:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.opciones-salir:disabled { opacity: .65; cursor: wait; }

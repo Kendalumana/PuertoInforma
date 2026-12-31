@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-function MonedaFaro({ interactiva = false }) {
+function MonedaFaro({ interactiva = false, children, nombre }) {
     const [angulo, setAngulo] = useState(0);
     const arrastre = useRef(null);
 
@@ -21,11 +21,21 @@ function MonedaFaro({ interactiva = false }) {
 
     const moneda = (
         <span className="faro-modelo" style={{ transform: `rotateY(${angulo}deg)` }} aria-hidden="true">
+            {children ? <>
+                {Array.from({ length: 9 }, (_, i) => (
+                    <span key={i} className="pin-espesor" style={{ transform: `translateZ(${(i - 4) * 1.4}px)` }}>
+                        {children}
+                    </span>
+                ))}
+                <span className="pin-frente">{children}</span>
+                <span className="pin-dorso">{children}</span>
+            </> : <>
             {Array.from({ length: 13 }, (_, i) => (
                 <span key={i} className="faro-canto" style={{ transform: `translateZ(${(i - 6) / 160}em)` }} />
             ))}
             <span className="faro-cara" />
             <span className="faro-cara faro-reverso" />
+            </>}
         </span>
     );
 
@@ -35,7 +45,7 @@ function MonedaFaro({ interactiva = false }) {
         <button
             type="button"
             className="faro-vista faro-ampliada"
-            aria-label="Girar moneda El Faro de Puntarenas"
+            aria-label={nombre ? `Girar rango ${nombre}` : "Girar moneda El Faro de Puntarenas"}
             onPointerDown={iniciar}
             onPointerMove={mover}
             onPointerUp={() => {

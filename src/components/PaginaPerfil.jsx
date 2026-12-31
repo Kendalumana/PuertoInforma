@@ -1,11 +1,14 @@
+import { reportarEvento } from '../hooks/useEventoMision';
 import { accionGuia } from '../api/guia';
+import { reconciliarPerfil } from '../api/saldoMisiones.js';
 import { jwtDecode } from 'jwt-decode';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import axios, { axiosPrivate } from '../api/axios';
 import { subirImagenStorage } from '../utils/subirImagen';
 import Navbar from './Navbar';
+import MisionDiarias from './MisionDiarias';
 import MissionList from './MissionList';
 import ProfileSidebar from './ProfileSidebar';
 import '../styles/Perfil.css';
@@ -95,7 +98,15 @@ function mensajeError(err) {
 
 function PaginaPerfil() {
   const navigate = useNavigate();
-  const { key: visita } = useLocation();
+  const { key: visita, state } = useLocation();
+  const [premios, setPremios] = useState([]);
+  const premio = premios[0] ?? null;
+  const [confirmada, setConfirmada] = useState(null);
+  const [destacada, setDestacada] = useState(null);
+  const alTerminar = useCallback(() => {
+    setDestacada(premio?.codigo || premio?.misionId);
+    setPremios(prev => prev[0] === premio ? prev.slice(1) : prev);
+  }, [premio]);
 
   const [avatarTipo, setAvatarTipo] = useState('prediseñado');
   const [avatarSeleccionado, setAvatarSeleccionado] = useState(1);
@@ -106,6 +117,7 @@ function PaginaPerfil() {
   const [avatarError, setAvatarError] = useState(null);
 
   const [perfil, setPerfil] = useState(null);
+  const saldoRecibido = useRef(null);
   const [misiones, setMisiones] = useState([]);
   const [nivelesMisiones, setNivelesMisiones] = useState(null);
   const [perfilMisiones, setPerfilMisiones] = useState([]);
@@ -117,7 +129,8 @@ function PaginaPerfil() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);           // error total (sesión/perfil)
   const [errorMisiones, setErrorMisiones] = useState(null); // error parcial: solo misiones
-  const [cargandoMisiones, setCargandoMisiones] = useState(false);
+  const [cargandoMisiones, setCargandoMisiones] = useState(true);
+  const [catalogoCargado, setCatalogoCargado] = useState(false);
 
   const [reintento, setReintento] = useState(0);
 
@@ -128,6 +141,7 @@ function PaginaPerfil() {
 
   // ── Carga del perfil y sesión ──────────────────────────────
   useEffect(() => {
+    let vigente = true;
     async function cargarPerfil() {
       setCargando(true);
       setError(null);
@@ -148,9 +162,24 @@ function PaginaPerfil() {
 
         setUserId(resolvedUserId);
 
-        // Cargar datos del perfil
+        const recibido = state?.premio;
+        const abrirPremio = recibido?.id === resolvedUserId && Date.now() - state.instante < 30000;
+        setPremios(prev => {
+          const vigentes = prev.filter(p => p.id === resolvedUserId);
+          if (abrirPremio && !vigentes.some(p => p.codigo === recibido.codigo && p.misionId === recibido.misionId
+            && p.experienciaXp === recibido.experienciaXp)) return [...vigentes, recibido];
+          return vigentes;
+        });
+        setConfirmada(abrirPremio ? recibido.codigo || recibido.misionId : null);
+        setDestacada(null);
+        if (abrirPremio) setTabActiva(recibido.diaria ? 'diarias' : 'completadas');
+        if (state?.misionId) setTabActiva(state.diaria ? 'diarias' : 'todas');
+        setMostrarSelector(state?.objetivo === 'perfil_avatar');
+        // Cargar datos del perfil sin pisar un saldo confirmado durante esta lectura.
+        const saldoAnterior = saldoRecibido.current;
         const resPerfil = await axiosPrivate.get(`/perfil/usuario/${resolvedUserId}`);
-        const datosPerfil = resPerfil.data;
+        if (!vigente) return;
+        const datosPerfil = reconciliarPerfil(resPerfil.data, resolvedUserId, saldoAnterior, saldoRecibido.current);
         setPerfil(datosPerfil);
         setPerfilId(datosPerfil.id);
         accionGuia('perfil_ver', undefined, resolvedUserId);
@@ -169,18 +198,20 @@ function PaginaPerfil() {
         }
 
       } catch (err) {
+        if (!vigente) return;
         console.error(err);
         setError(mensajeError(err));
       } finally {
-        setCargando(false);
+        if (vigente) setCargando(false);
       }
     }
 
     cargarPerfil();
-  }, [navigate, intentoPerfil, visita]);
+    return () => { vigente = false; };
+  }, [navigate, intentoPerfil, visita, state]);
 
   // ── Carga de misiones — separada del perfil para poder reintentar ──
-  const cargarMisiones = useCallback(async (pid) => {
+  const cargarMisiones = useCallback(async (pid, signal) => {
     if (!pid) return;
     setCargandoMisiones(true);
     setErrorMisiones(null);
@@ -195,10 +226,13 @@ function PaginaPerfil() {
           axiosPrivate.get(`/mision/visitados/${pid}`),
         ]);
 
+      if (signal.aborted) return;
       const catalogo = resMisiones.value?.data;
-      setNivelesMisiones(Array.isArray(catalogo?.niveles) ? catalogo.niveles : null);
-      setMisiones(Array.isArray(catalogo) ? catalogo : []);
-      if (!Array.isArray(catalogo) && !Array.isArray(catalogo?.niveles)) {
+      if (Array.isArray(catalogo) || Array.isArray(catalogo?.niveles)) {
+        setNivelesMisiones(Array.isArray(catalogo?.niveles) ? catalogo.niveles : null);
+        setMisiones(Array.isArray(catalogo) ? catalogo : []);
+        setCatalogoCargado(true);
+      } else {
         setErrorMisiones(mensajeError(resMisiones.reason));
       }
 
@@ -210,8 +244,6 @@ function PaginaPerfil() {
             ?? RANGOS_FALLBACK.find(r => r.nivel === rango.nivel);
           return { ...rango, urlIcono: pin?.urlIcono };
         }));
-      } else {
-        setRangos(RANGOS_FALLBACK);
       }
 
       if (resPerfilMisiones.status === 'fulfilled') setPerfilMisiones(resPerfilMisiones.value.data || []);
@@ -220,34 +252,42 @@ function PaginaPerfil() {
 
 
     } catch (err) {
-      setErrorMisiones(mensajeError(err));
+      if (!signal.aborted) setErrorMisiones(mensajeError(err));
     } finally {
-      setCargandoMisiones(false);
+      if (!signal.aborted) setCargandoMisiones(false);
     }
   }, []);
 
   // Disparar carga de misiones cuando tengamos el perfilId (o al reintentar)
   useEffect(() => {
     if (perfilId) {
-      cargarMisiones(perfilId);
+      const control = new AbortController();
+      cargarMisiones(perfilId, control.signal);
+      return () => control.abort();
     }
-  }, [perfilId, reintento, cargarMisiones]);
+  }, [perfilId, reintento, cargarMisiones, visita]);
 
   useEffect(() => {
     function actualizar({ detail }) {
-      if (detail.id !== userId) return;
+      if (detail.id !== localStorage.getItem('usuarioId')) return;
+      setPremios(prev => [...prev, detail]);
+      setConfirmada(detail.codigo || detail.misionId);
+      setDestacada(null);
+    }
+    function avance({ detail }) {
+      if (detail.id !== localStorage.getItem('usuarioId')) return;
+      saldoRecibido.current = detail;
       const { experienciaXp, puntosTotales } = detail;
-      setPerfil(prev => prev && { ...prev, experienciaXp, puntosTotales });
+      setPerfil(prev => prev?.usuario?.id === detail.id ? { ...prev, experienciaXp, puntosTotales } : prev);
       setReintento(n => n + 1);
     }
     window.addEventListener('meaple:premio', actualizar);
-    return () => window.removeEventListener('meaple:premio', actualizar);
-  }, [userId]);
-
-  const calcularPorcentajeXP = () => {
-    const xp = perfil?.experienciaXp ?? 0;
-    return Math.min(Math.round((xp / XP_SIGUIENTE_NIVEL) * 100), 100);
-  };
+    window.addEventListener('meaple:avance', avance);
+    return () => {
+      window.removeEventListener('meaple:premio', actualizar);
+      window.removeEventListener('meaple:avance', avance);
+    };
+  }, []);
 
   const xpActual = perfil?.experienciaXp ?? 0;
   const rangoActual = [...rangos]
@@ -293,6 +333,7 @@ function PaginaPerfil() {
       });
       await guardarAvatar('imagen', publicUrl, resolvedId);
       accionGuia('perfil_avatar', undefined, resolvedId);
+      reportarEvento('perfil_completar');
       setAvatarImagen(publicUrl);
       setAvatarTipo('subido');
       setMostrarSelector(false);
@@ -313,6 +354,7 @@ function PaginaPerfil() {
       const finalName = data?.nombreUsuario || nuevoNombre.trim();
       setPerfil((prev) => (prev ? { ...prev, nombreUsuario: finalName } : prev));
       localStorage.setItem('nombreUsuario', finalName);
+      reportarEvento('perfil_completar');
       return finalName;
     } catch (err) {
       const msg = err?.response?.data?.message || 'No se pudo guardar tu nombre. Intentá otro.';
@@ -409,13 +451,14 @@ function PaginaPerfil() {
           showAvatarSelector={mostrarSelector}
           sitiosVisitados={sitiosVisitados}
           xpMaximo={XP_SIGUIENTE_NIVEL}
-          xpPorcentaje={calcularPorcentajeXP()}
+          premio={premio}
+          alTerminar={alTerminar}
         />
 
-        <main className="profile-main-content">
+        <main className="profile-main-content" aria-busy={cargandoMisiones}>
           <div className="main-header">
             <div className="main-title">
-              <h2>Misiones Disponibles</h2>
+              <h2>{tabActiva === 'completadas' ? 'Misiones completadas' : 'Misiones disponibles'}</h2>
               <p>Explora la ciudad, completa desafíos y sube de nivel.</p>
             </div>
             <div className="main-filters">
@@ -430,6 +473,16 @@ function PaginaPerfil() {
                 onClick={() => setTabActiva('pendientes')}
               >
                 Pendientes
+              </button>
+              <button
+                className={`filter-btn ${tabActiva === 'completadas' ? 'active' : ''}`}
+                onClick={() => setTabActiva('completadas')}
+              >
+                Completadas
+              </button>
+              <button className={tabActiva === 'diarias' ? 'filter-btn active' : 'filter-btn'}
+                onClick={() => setTabActiva('diarias')}>
+                Diarias
               </button>
             </div>
           </div>
@@ -452,7 +505,7 @@ function PaginaPerfil() {
           )}
 
           {/* ── Skeleton de misiones cargando ── */}
-          {cargandoMisiones && (
+          {cargandoMisiones && !catalogoCargado && tabActiva !== 'diarias' && (
             <div className="missions-grid">
               {[1, 2, 3, 4].map(i => (
                 <div key={i} className="skeleton-mission-card">
@@ -467,8 +520,12 @@ function PaginaPerfil() {
           )}
 
           {/* ── Lista de misiones ── */}
-          {!cargandoMisiones && !errorMisiones && (
+          {tabActiva === 'diarias' ? <MisionDiarias key={visita} origen={state} perfilMisiones={perfilMisiones} destacada={destacada} /> : catalogoCargado && (
             <MissionList
+              key={visita}
+              origen={state}
+              confirmada={confirmada}
+              destacada={destacada}
               rangos={rangos}
               misiones={misiones}
               perfilMisiones={perfilMisiones}

@@ -1757,3 +1757,19 @@
 .mission-min-chevron {
   color: rgba(255, 255, 255, 0.3);
 }
+
+.pin-espesor, .pin-frente, .pin-dorso {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.pin-espesor { filter: brightness(.56) sepia(.7); }
+.pin-frente, .pin-dorso { backface-visibility: hidden; }
+.pin-frente { transform: translateZ(6px); }
+.pin-dorso { transform: rotateY(180deg) translateZ(6px); }
+.faro-modelo .perfil-collectible-img { filter: none; }
+.rango-showcase-card:disabled { cursor: default; }
+@media (prefers-reduced-motion: reduce) {
+  .perfil-collectible-stage.rango { animation: none; }
+}

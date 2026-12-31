@@ -1,3 +1,4 @@
+import { reportarEvento } from '../hooks/useEventoMision';
 // ============================================================
 // PaginaNoticias.jsx — Meaple
 // B-I4: UI completa lista para conectar al backend
@@ -38,7 +39,9 @@ function formatearFecha(isoStr) {
 function NoticiasHeroCard({ noticia }) {
     const color = noticia.color || '#E8621A';
     return (
-        <div className="noticias-hero-card" style={{ '--card-color': color }}>
+        <div className="noticias-hero-card" style={{ '--card-color': color }} role="button" tabIndex={0}
+            onClick={() => reportarEvento('noticia_abrir', noticia.id)}
+            onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.click(); }}>
             <div className="nhc-emoji">{noticia.icono || '📰'}</div>
             <div className="nhc-body">
                 <span className="nhc-categoria">{noticia.categoria || 'Noticias'}</span>
@@ -61,7 +64,9 @@ function NoticiasHeroCard({ noticia }) {
 function NoticiaCard({ noticia }) {
     const color = noticia.color || '#E8621A';
     return (
-        <div className="noticia-card" style={{ '--card-color': color }}>
+        <div className="noticia-card" style={{ '--card-color': color }} role="button" tabIndex={0}
+            onClick={() => reportarEvento('noticia_abrir', noticia.id)}
+            onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.click(); }}>
             <div className="nc-icono">{noticia.icono || '📰'}</div>
             <div className="nc-body">
                 <div className="nc-header">
@@ -128,6 +133,11 @@ function PaginaNoticias() {
         return () => controller.abort();
     }, [reintento]);
 
+    useEffect(() => {
+        if (!busqueda.trim()) return;
+        const timer = setTimeout(() => reportarEvento('noticias_buscar'), 700);
+        return () => clearTimeout(timer);
+    }, [busqueda]);
     const listaSegura = useMemo(() => (Array.isArray(noticias) ? noticias : []), [noticias]);
     const destacada = listaSegura.find(n => n?.destacado);
 
@@ -175,7 +185,10 @@ function PaginaNoticias() {
                     <button
                         key={cat}
                         className={`noticias-cat-btn ${categoriaActiva === cat ? 'active' : ''}`}
-                        onClick={() => setCategoriaActiva(cat)}
+                        onClick={() => {
+                            if (cat !== categoriaActiva && cat !== 'Todas') reportarEvento('noticias_filtro_categoria');
+                            setCategoriaActiva(cat);
+                        }}
                     >
                         {cat !== 'Todas' && CATEGORIA_ICONOS[cat]}
                         {cat}

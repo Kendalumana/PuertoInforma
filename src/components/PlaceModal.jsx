@@ -1,18 +1,29 @@
+import { reportarEvento, useConsulta } from '../hooks/useEventoMision';
+import RegistrarVisita from './RegistrarVisita';
 import { useState, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, Phone, MessageCircle, Map, Award, ArrowLeft, Heart, Clock, X, Users } from 'lucide-react';
+import { MapPin, Phone, MessageCircle, Map, Award, ArrowLeft, Heart, Clock, Users } from 'lucide-react';
 
-function PlaceModal({ place, onClose }) {
+import GaleriaLugar from './GaleriaLugar';
+
+function PlaceModal({ place, onClose, objetivo, favorito, onFavorito }) {
     const navigate = useNavigate();
-    const [isFavorite, setIsFavorite] = useState(() => {
+    const [avisoCompartir, setAvisoCompartir] = useState('');
+    async function compartirLugar() {
+        const url = `https://www.google.com/maps?q=${place.latitud},${place.longitud}`;
         try {
-            const favorites = JSON.parse(localStorage.getItem('favoritos') || '[]');
-            return favorites.some(favorite => (typeof favorite === 'object' ? favorite.id : favorite) === place?.id);
-        } catch {
-            return false;
+            if (navigator.share) {
+                await navigator.share({ title: place.nombre, text: place.nombre, url });
+            } else {
+                await navigator.clipboard.writeText(place.nombre + ' ' + url);
+                setAvisoCompartir('Enlace copiado para compartir.');
+            }
+            reportarEvento('lugar_compartir', place.id);
+        } catch (error) {
+            if (error.name !== 'AbortError') setAvisoCompartir('No se pudo compartir el enlace.');
         }
-    });
-    const [fullscreenImg, setFullscreenImg] = useState(null);
+    }
+    useConsulta('lugar_ver_detalle', place?.id);
 
     // ── Drag refs (refs para evitar closures viejos en touch handlers) ──
     const modalRef = useRef(null);
@@ -70,20 +81,7 @@ function PlaceModal({ place, onClose }) {
     };
 
     // ── Funciones con useCallback para evitar re-renders innecesarios ──
-    const toggleFavorite = useCallback(() => {
-        const favs = JSON.parse(localStorage.getItem('favoritos') || '[]');
-        const favoriteIds = favs.map(favorite => typeof favorite === 'object' ? favorite.id : favorite);
-        setIsFavorite(prev => {
-            if (prev) {
-                const newFavs = favoriteIds.filter(id => id !== place.id);
-                localStorage.setItem('favoritos', JSON.stringify(newFavs));
-                return false;
-            } else {
-                localStorage.setItem('favoritos', JSON.stringify([...favoriteIds, place.id]));
-                return true;
-            }
-        });
-    }, [place]);
+
 
     const callPhone = useCallback((phone) => {
         window.open(`tel:${phone}`);
@@ -104,96 +102,29 @@ function PlaceModal({ place, onClose }) {
 
     return (
         <>
-            {/* ── Visor de imagen a pantalla completa ── */}
-            {fullscreenImg && (
-                <div
-                    className="fullscreen-img-overlay"
-                    onClick={() => setFullscreenImg(null)}
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label={`Imagen ampliada de ${place.nombre}`}
-                >
-                    <button
-                        className="fullscreen-close-btn"
-                        onClick={() => setFullscreenImg(null)}
-                        aria-label="Cerrar imagen"
-                    >
-                        <ArrowLeft size={24} />
-                    </button>
-                    <img src={fullscreenImg} alt={`${place.nombre} — vista ampliada`} className="fullscreen-img" />
-                </div>
-            )}
-
             <div className="aesthetic-modal-overlay" onClick={onClose}>
                 <div
                     ref={modalRef}
                     className="aesthetic-modal"
                     onClick={(e) => e.stopPropagation()}
                 >
-                    {/* ── Zona arrastrable: handle + galería (touch-action: none en CSS) ── */}
-                    <div
-                        className="modal-draggable-zone"
+                    <div className="modal-drag-handle"
                         onTouchStart={handleTouchStart}
                         onTouchMove={handleTouchMove}
                         onTouchEnd={handleTouchEnd}
-                    >
-                        {/* Barra de arrastre visual */}
-                        <div className="modal-drag-handle">
-                            <div className="drag-bar"></div>
-                        </div>
-
-                        {/* Galería de fotos: 1 principal + 2 placeholders */}
-                        <div className="aesthetic-modal-left">
-                            <button className="aesthetic-back-btn" onClick={onClose} aria-label="Volver">
-                                <ArrowLeft size={20} />
-                            </button>
-                            {(place.urlImagen || place.urlImagen2 || place.urlImagen3) && (
-                                <div className="gallery-grid">
-                                    {place.urlImagen && (
-                                        <button
-                                            className="gallery-main"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                setFullscreenImg(place.urlImagen);
-                                            }}
-                                            aria-label={`Ampliar foto principal de ${place.nombre}`}
-                                        >
-                                            <img src={place.urlImagen} alt={place.nombre} draggable="false" />
-                                            <span className="gallery-tap-hint">Tocar para ampliar</span>
-                                        </button>
-                                    )}
-                                    {place.urlImagen2 && (
-                                        <button
-                                            className="gallery-thumb"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                setFullscreenImg(place.urlImagen2);
-                                            }}
-                                            aria-label={`Ampliar segunda foto de ${place.nombre}`}
-                                        >
-                                            <img src={place.urlImagen2} alt={`${place.nombre} 2`} draggable="false" />
-                                            <span className="gallery-tap-hint">Tocar para ampliar</span>
-                                        </button>
-                                    )}
-                                    {place.urlImagen3 && (
-                                        <button
-                                            className="gallery-thumb"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                setFullscreenImg(place.urlImagen3);
-                                            }}
-                                            aria-label={`Ampliar tercera foto de ${place.nombre}`}
-                                        >
-                                            <img src={place.urlImagen3} alt={`${place.nombre} 3`} draggable="false" />
-                                            <span className="gallery-tap-hint">Tocar para ampliar</span>
-                                        </button>
-                                    )}
-                                </div>
-                            )}
-                        </div>
+                        onTouchCancel={() => {
+                            currentOffset.current = 0;
+                            handleTouchEnd();
+                        }}>
+                        <div className="drag-bar" />
+                    </div>
+                    <div className="aesthetic-modal-left">
+                        <button className="aesthetic-back-btn" onClick={onClose} aria-label="Volver">
+                            <ArrowLeft size={20} />
+                        </button>
+                        <GaleriaLugar key={place.id} place={place} />
                     </div>
 
-                    {/* ── Información (esta parte tiene scroll libre) ── */}
                     <div className="aesthetic-modal-right">
                         <div className="aesthetic-modal-content">
                             <div className="aesthetic-top-row">
@@ -242,6 +173,16 @@ function PlaceModal({ place, onClose }) {
                             </div>
                         </div>
 
+                        {objetivo === 'checkin' && <RegistrarVisita lugar={place} />}
+                        {objetivo === 'lugar_compartir' && <div className="mision-destino">
+                            <button type="button" onClick={compartirLugar}>Compartir lugar</button>
+                            <small role="status">{avisoCompartir}</small>
+                        </div>}
+                        {objetivo === 'lugar_resena' && <div className="mision-destino">
+                            <button type="button" onClick={() => navigate('/comunidad?publicar=1&lugar=' + place.id)}>
+                                Escribir reseña
+                            </button>
+                        </div>}
                         <div className="aesthetic-actions">
                             <button 
                                 className="aesthetic-btn-primary"
@@ -268,12 +209,12 @@ function PlaceModal({ place, onClose }) {
                                 <button 
                                     className="aesthetic-btn-secondary" 
                                     aria-label="Favorito"
-                                    onClick={toggleFavorite}
+                                    onClick={e => onFavorito(place.id, e)}
                                 >
                                     <Heart 
                                         size={20} 
-                                        fill={isFavorite ? "#E8621A" : "transparent"} 
-                                        color={isFavorite ? "#E8621A" : "rgba(255, 255, 255, 0.6)"} 
+                                        fill={favorito ? "#E8621A" : "transparent"}
+                                        color={favorito ? "#E8621A" : "rgba(255, 255, 255, 0.6)"}
                                     />
                                 </button>
                             )}
