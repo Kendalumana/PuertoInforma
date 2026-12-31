@@ -30,6 +30,7 @@ const PaginaBuses    = lazy(obtenerCarga('/buses'));
 const PaginaFerry     = lazy(obtenerCarga('/ferry'));
 const PaginaNoticias  = lazy(obtenerCarga('/noticias'));
 const PaginaComunidad = lazy(obtenerCarga('/comunidad'));
+const PaginaDescargar = lazy(obtenerCarga('/descargar'));
 
 // ── Pantalla de carga fluida estilo ola mientras el chunk se descarga ──
 function PantallaCarga() {
@@ -213,6 +214,7 @@ function App() {
                     <Route path="/noticias" element={<PaginaNoticias />} />
                     <Route path="/comunidad" element={<PaginaComunidad />} />
                     <Route path="/comunidad/:id" element={<PaginaComunidad />} />
+                    <Route path="/descargar" element={<PaginaDescargar />} />
 
                     {/* Rutas protegidas — requieren sesión obligatoria */}
                     <Route path="/perfil"   element={<RutaProtegida><PaginaPerfil /></RutaProtegida>} />
