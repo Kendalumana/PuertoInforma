@@ -25,3 +25,8 @@ dist-ssr
 #Variables de entorno 
 .env
 .env.local
+
+# Llaves privadas de firma Android
+*.jks
+*.keystore
+keystore.properties
