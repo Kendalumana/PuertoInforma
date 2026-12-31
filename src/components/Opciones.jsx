@@ -1,9 +1,11 @@
 import { createElement, useState } from 'react';
-import { Check, Clock3, LogOut, Moon, Settings, Sun } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
+import { Check, Clock3, Download, LogOut, Moon, Settings, Smartphone, Sun } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { limpiarSesion } from '../api/sesionCorreo';
 import { supabase } from '../lib/supabase';
 import { aplicarTema, leerTema } from '../tema';
+import { obtenerInfoApk } from '../utils/apkRelease';
 import Navbar from './Navbar';
 import '../styles/Opciones.css';
 
@@ -16,6 +18,8 @@ export default function Opciones() {
     const [tema, setTema] = useState(leerTema);
     const [cerrandoSesion, setCerrandoSesion] = useState(false);
     const navigate = useNavigate();
+    const esNativa = Capacitor.isNativePlatform();
+    const infoApk = obtenerInfoApk();
     const estaAutenticado = Boolean(localStorage.getItem('token'));
 
     async function cerrarSesion() {
@@ -56,6 +60,23 @@ export default function Opciones() {
                         ))}
                     </div>
                 </fieldset>
+                {!esNativa && (
+                    <section className="opciones-apk" aria-labelledby="opciones-apk-titulo">
+                        <div className="opciones-apk-info">
+                            <Smartphone size={21} aria-hidden="true" />
+                            <div>
+                                <h3 id="opciones-apk-titulo">Meaple para Android</h3>
+                                <p>
+                                    Descargá el instalador oficial firmado ({infoApk.version ? `v${infoApk.version}` : 'APK'}) con verificación SHA-256.
+                                </p>
+                            </div>
+                        </div>
+                        <Link to="/descargar" className="opciones-apk-btn">
+                            <Download size={18} aria-hidden="true" />
+                            Ir a descarga APK
+                        </Link>
+                    </section>
+                )}
                 <section className="opciones-proximas">
                     <Clock3 size={21} aria-hidden="true" />
                     <div><h3>Próximamente</h3><p>Más opciones para personalizar Meaple.</p></div>

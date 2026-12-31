@@ -8,6 +8,7 @@
     "dev:supabase": "vite --config vite.supabase.config.js --mode supabase",
     "build": "vite build",
     "build:apk": "node -e \"const { execSync } = require('child_process'); const env = { ...process.env, CAPACITOR_BUILD: '1' }; execSync('npx vite build --mode supabase', { stdio: 'inherit', env }); execSync('npx cap sync android', { stdio: 'inherit', env });\"",
+    "build:apk:release": "powershell -ExecutionPolicy Bypass -File scripts/build-apk-release.ps1",
     "lint": "eslint .",
     "preview": "vite preview"
   },

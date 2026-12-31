@@ -10,3 +10,28 @@
 | RF-SES-01 | Como usuario quiero continuar usando mi cuenta cuando se renueva mi sesión. | Al renovar el token, la petición se reintenta una vez con el nuevo token. Si vence definitivamente, puedo volver a iniciar sesión. |
 | RF-NOT-01 | Como lector quiero buscar noticias incluso cuando una noticia carece de descripción. | Buscar por texto devuelve las coincidencias y admite descripciones nulas. |
 | RF-ACC-01 | Como visitante quiero saber qué secciones puedo consultar sin cuenta. | Pendiente de decisión de producto: conciliar RF-AU-04 con el modo visitante vigente y verificar el acceso directo a cada ruta según el acuerdo. |
+
+## Requerimientos registrados el 31 de diciembre de 2026
+
+### Comunidad y perfiles públicos
+
+| ID | Estado | Historia de usuario y criterio de aceptación |
+|---|---|---|
+| RF-SOC-01 | Futuro | Como usuario de Comunidad quiero abrir el perfil de quien publicó. Al tocar su nombre o avatar se muestra su perfil público con su nombre visible, avatar y rango actual. La vista excluye correo, ubicación precisa y otros datos privados. Puedo volver a la publicación. |
+| RF-SOC-02 | Futuro | Como usuario quiero enviar una solicitud de amistad desde el perfil público. La otra persona puede aceptarla o rechazarla. La interfaz muestra el estado confirmado y evita solicitudes duplicadas o a la propia cuenta. El servidor verifica quién realiza cada acción. |
+
+### Mapa principal
+
+| ID | Estado | Historia de usuario y criterio de aceptación |
+|---|---|---|
+| RF-MAP-05 | Corrección pendiente | Como usuario quiero que la tarjeta del lugar sea compacta al preseleccionar o aplicar un filtro. Al elegir una categoría o un resultado, la tarjeta y el corazón de favoritos quedan visibles y accesibles sin tapar los controles del mapa. El corazón refleja y cambia el estado del favorito. La descripción extensa se consulta en la ficha del lugar. Probar en móvil y escritorio con filtros activos. |
+
+### Descarga de Android desde la web
+
+| ID | Estado | Historia de usuario y criterio de aceptación |
+|---|---|---|
+| RF-DIS-01 | Pendiente | Como usuario quiero descargar Meaple desde un botón claro en la web oficial. El botón usa HTTPS y entrega la versión de lanzamiento firmada, con versión visible y suma SHA-256 consultable para verificar el archivo. Las actualizaciones conservan la identidad y la firma de la app. Se informa cualquier permiso de instalación que Android solicite. Probar la descarga y la instalación en un dispositivo Android. |
+
+La clave privada de firma se custodia fuera del repositorio y del sitio público. Android puede pedir autorización para instalar desde la web. El flujo debe explicar ese aviso y conservar las protecciones del dispositivo.
+
+Referencia para distribución y firma [Android Developers](https://developer.android.com/distribute/marketing-tools/alternative-distribution).

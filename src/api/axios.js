@@ -177,7 +177,7 @@ axiosPrivate.interceptors.response.use(
                     const payload = jwtDecode(tokenGuardado);
                     if (payload?.exp && payload.exp * 1000 <= Date.now()) {
                         limpiarSesion();
-                        const rutasPublicas = ['/', '/buses', '/ferry', '/noticias', '/login', '/registro', '/recuperar-clave', '/restablecer-clave'];
+                        const rutasPublicas = ['/', '/buses', '/ferry', '/noticias', '/descargar', '/login', '/registro', '/recuperar-clave', '/restablecer-clave'];
                         if (!rutasPublicas.includes(window.location.pathname)) {
                             window.dispatchEvent(new CustomEvent('sesion-expirada', { detail: '/login?from=perfil' }));
                         }

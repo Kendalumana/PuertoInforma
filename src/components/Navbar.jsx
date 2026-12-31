@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, EllipsisVertical, Info, LogIn, Settings, X } from 'lucide-react';
+import { ArrowLeft, Download, EllipsisVertical, Info, LogIn, Settings, X } from 'lucide-react';
 import AboutModal from './AboutModal';
 
 const enlaces = [
@@ -18,6 +19,7 @@ function Navbar({ onOpenAbout }) {
     const boton = useRef(null);
     const navigate = useNavigate();
     const esMapa = useLocation().pathname === '/';
+    const esNativa = Capacitor.isNativePlatform();
     const estaAutenticado = Boolean(localStorage.getItem('token'));
     const cerrar = () => setMenuAbierto(false);
 
@@ -60,6 +62,11 @@ function Navbar({ onOpenAbout }) {
                 </nav>
             </div>
             <div className="header-right">
+                {!esNativa && (
+                    <Link className="nav-apk-btn" to="/descargar" aria-label="Descargar app para Android" title="Descargar app para Android">
+                        <Download size={17} aria-hidden="true" /><span>App Android</span>
+                    </Link>
+                )}
                 {!estaAutenticado && (
                     <Link className="nav-cuenta" to="/login" aria-label="Iniciar sesión" title="Iniciar sesión">
                         <LogIn size={19} /><span>Iniciar sesión</span>
@@ -74,6 +81,11 @@ function Navbar({ onOpenAbout }) {
                     </button>
                     {menuAbierto && (
                         <nav className="dropdown-menu dropdown-menu-right" aria-label="Más opciones">
+                            {!esNativa && (
+                                <NavLink to="/descargar" className="dropdown-item" onClick={cerrar}>
+                                    <Download size={19} aria-hidden="true" />Descargar app (APK)
+                                </NavLink>
+                            )}
                             <button type="button" className="dropdown-item" onClick={() => {
                                 cerrar();
                                 if (onOpenAbout) onOpenAbout();

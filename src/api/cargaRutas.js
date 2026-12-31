@@ -16,6 +16,7 @@ const rutas = {
     '/ferry': cargaCompartida(() => import('../components/PaginaFerry.jsx')),
     '/noticias': cargaCompartida(() => import('../components/PaginaNoticias.jsx')),
     '/comunidad': cargaCompartida(() => import('../components/PaginaComunidad.jsx')),
+    '/descargar': cargaCompartida(() => import('../components/PaginaDescargar.jsx')),
 };
 
 export function obtenerCarga(ruta) {

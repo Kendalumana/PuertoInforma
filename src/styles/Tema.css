@@ -20,11 +20,45 @@
   cursor: pointer;
 }
 .navbar-header .nav-cuenta:hover { color: var(--naranja-texto); }
+.navbar-header .nav-apk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: 38px;
+  padding: 0 .8rem;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 98, 26, .55);
+  background: rgba(232, 98, 26, .14);
+  color: var(--naranja-texto);
+  text-decoration: none;
+  font-size: .84rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background .2s ease, border-color .2s ease;
+}
+.navbar-header .nav-apk-btn:hover {
+  background: rgba(232, 98, 26, .24);
+  border-color: var(--naranja);
+}
+[data-tema="claro"] .navbar-header .nav-apk-btn {
+  background: var(--seleccion);
+  border-color: #e9ac8b;
+}
 .navbar-header .dropdown-menu { width: min(14rem, calc(100vw - 2rem)); }
 .navbar-header .dropdown-item svg { color: var(--naranja-texto); }
 @media (max-width: 1150px) {
   .navbar-header .nav-cuenta span { display: none; }
   .navbar-header .navbar-links { gap: 1rem; margin-left: 1rem; }
+}
+@media (max-width: 560px) {
+  .navbar-header .nav-apk-btn span { display: none; }
+  .navbar-header .nav-apk-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 12px;
+  }
 }
 @media (max-width: 400px) {
   .navbar-header .nav-back-map-btn span { display: none; }

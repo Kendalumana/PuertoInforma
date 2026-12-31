@@ -15,7 +15,7 @@ import { enviarFormulario } from '../api/enviarFormulario';
 import axios from '../api/axios';          // instancia base con baseURL
 import { supabase } from '../lib/supabase'; // ← agregado para Google OAuth
 import '../styles/Login.css';
-import { LogIn, Eye, EyeOff, Compass, UserCheck } from 'lucide-react';
+import { LogIn, Eye, EyeOff, Compass, Download, UserCheck } from 'lucide-react';
 
 function Login() {
     const [pendiente, setPendiente] = useState('');
@@ -257,6 +257,13 @@ function Login() {
                         Registrate
                     </Link>
                 </p>
+
+                {!Capacitor.isNativePlatform() && (
+                    <Link to="/descargar" className="login-apk-link">
+                        <Download size={16} aria-hidden="true" />
+                        ¿Usás Android? Descargá la APK oficial
+                    </Link>
+                )}
 
             </div>
         </div>
