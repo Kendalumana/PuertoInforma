@@ -52,6 +52,60 @@
 .opcion-tema:has(:checked) .tema-check { background: var(--naranja); color: #fff; border: 0; }
 .opciones-proximas { margin-top: 16px; box-shadow: none; }
 .opciones-proximas h3 { font-size: 1rem; }
+.opciones-apk {
+  margin-top: 16px;
+  padding: clamp(16px, 4vw, 26px);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.opciones-apk-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.opciones-apk-info svg {
+  color: var(--naranja-texto);
+  flex: none;
+  margin-top: 2px;
+}
+.opciones-apk-info h3 {
+  font-size: 1rem;
+  margin: 0 0 4px;
+}
+.opciones-apk-info p {
+  margin: 0;
+}
+.opciones-apk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: rgba(232, 98, 26, 0.14);
+  border: 1px solid rgba(232, 98, 26, 0.5);
+  color: var(--naranja-texto);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+.opciones-apk-btn:hover {
+  background: rgba(232, 98, 26, 0.22);
+  border-color: var(--naranja);
+}
+.opciones-apk-btn:focus-visible {
+  outline: 3px solid var(--naranja-texto);
+  outline-offset: 2px;
+}
+[data-tema="claro"] .opciones-apk-btn {
+  background: var(--seleccion);
+  border-color: #e9ac8b;
+}
 .opciones-cuenta {
   margin-top: 16px;
   padding: clamp(16px, 4vw, 26px);
