@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { reportarEvento } from '../hooks/useEventoMision';
+import { useCallback, useEffect, useMemo, useState, useRef, useLayoutEffect } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
     ArrowLeft,
@@ -19,6 +20,7 @@ import {
 import axios, { axiosPrivate } from '../api/axios';
 import { subirImagenStorage } from '../utils/subirImagen';
 import Navbar from './Navbar';
+import LazyImage from './LazyImage';
 import '../styles/Comunidad.css';
 
 const EMOJIS_AVATAR = {
@@ -74,6 +76,31 @@ function PaginaComunidad() {
 
     // Modal crear publicación (SOC-02)
     const [modalCrear, setModalCrear] = useState(false);
+    const editor = useRef(null);
+    useLayoutEffect(() => {
+        if (!modalCrear) return;
+        const fondo = editor.current;
+        const viewport = window.visualViewport;
+        const ajustar = () => {
+            fondo.style.height = (viewport?.height ?? window.innerHeight) + 'px';
+            fondo.style.top = (viewport?.offsetTop ?? 0) + 'px';
+            if (document.activeElement?.tagName === 'TEXTAREA') {
+                fondo.querySelector('.com-modal-form').scrollTop = 0;
+            }
+        };
+        const previo = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        ajustar();
+        viewport?.addEventListener('resize', ajustar);
+        viewport?.addEventListener('scroll', ajustar);
+        window.addEventListener('resize', ajustar);
+        return () => {
+            document.body.style.overflow = previo;
+            viewport?.removeEventListener('resize', ajustar);
+            viewport?.removeEventListener('scroll', ajustar);
+            window.removeEventListener('resize', ajustar);
+        };
+    }, [modalCrear]);
     const [textoNuevo, setTextoNuevo] = useState('');
     const [lugarNuevo, setLugarNuevo] = useState(lugarIdFiltro);
     const [misionNueva, setMisionNueva] = useState(misionIdParam);
@@ -224,6 +251,8 @@ function PaginaComunidad() {
                 audiencia: audienciaNueva,
             };
             const res = await axiosPrivate.post('/comunidad', payload);
+            if (payload.imagenUrl) reportarEvento('foto_subir', res.data.id);
+            if (payload.lugarId) reportarEvento('lugar_resena', res.data.id);
             setPosts((prev) => [res.data, ...prev]);
             setTextoNuevo('');
             setImagenNueva('');
@@ -449,9 +478,7 @@ function PaginaComunidad() {
             <p className="com-post-text">{post.texto}</p>
 
             {post.imagenUrl && (
-                <div className="com-post-media">
-                    <img src={post.imagenUrl} alt={`Foto compartida por ${post.autorNombre}`} loading="lazy" />
-                </div>
+                <LazyImage className="com-post-media" src={post.imagenUrl} alt={`Foto compartida por ${post.autorNombre}`} />
             )}
 
             <footer className="com-post-actions">
@@ -692,7 +719,7 @@ function PaginaComunidad() {
             </div>
 
             {modalCrear && (
-                <div className="com-modal-backdrop" role="dialog" aria-modal="true" aria-label="Nueva publicación">
+                <div ref={editor} className="com-modal-backdrop com-editor" role="dialog" aria-modal="true" aria-label="Nueva publicación">
                     <div className="com-modal">
                         <div className="com-modal-head">
                             <h3>Publicar en Comunidad</h3>
@@ -704,6 +731,7 @@ function PaginaComunidad() {
                             <label>
                                 <span>Mensaje</span>
                                 <textarea
+                                    onFocus={e => { e.currentTarget.form.scrollTop = 0; }}
                                     rows={4}
                                     maxLength={1000}
                                     placeholder="Contanos qué descubriste en el puerto..."

@@ -19,7 +19,7 @@ function AboutModal({ onClose }) {
         <div className="modal-overlay about-overlay" onClick={onClose} style={{ display: 'flex' }}>
             <div className="modal-content about-modal" onClick={(event) => event.stopPropagation()}>
                 <div className="modal-header">
-                    <h2 className="modal-title">📰 Acerca de Meaple</h2>
+                    <h2 className="modal-title">Sobre nosotros</h2>
                     <button className="close-modal" onClick={onClose}>×</button>
                 </div>
                 <div className="modal-body">

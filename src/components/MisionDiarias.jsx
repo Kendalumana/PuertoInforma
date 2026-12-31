@@ -26,13 +26,7 @@ function calcularProximaMedianocheUTC6() {
     return new Date(ahora.getTime() + diff).toISOString();
 }
 
-const DIARIAS_FALLBACK = [
-    { id: 101, codigo: 'D-01', titulo: 'Exploración del Día', instrucciones: 'Abre y revisa el detalle de 2 lugares hoy en el mapa.', tipo: 'VISITA', meta: 2, xp: 25, progreso: 0, completada: false },
-    { id: 102, codigo: 'D-02', titulo: 'Foto del Día en el Puerto', instrucciones: 'Captura y sube una fotografía de tu recorrido o paisaje hoy en Puntarenas.', tipo: 'FOTO', requiereFoto: true, meta: 1, xp: 45, progreso: 0, completada: false },
-    { id: 103, codigo: 'D-03', titulo: 'Escanear QR Informativo', instrucciones: 'Escanea el código QR de cualquier comercio, terminal o punto de interés hoy.', tipo: 'QR', requiereQR: true, meta: 1, xp: 50, progreso: 0, completada: false },
-    { id: 104, codigo: 'D-04', titulo: 'Rutas del Día', instrucciones: 'Consulta al menos 1 ruta de autobús hoy.', tipo: 'ACCION', meta: 1, xp: 20, progreso: 0, completada: false },
-    { id: 105, codigo: 'D-05', titulo: 'Check-in Diario', instrucciones: 'Haz 1 check-in presencial con GPS hoy.', tipo: 'VISITA', meta: 1, xp: 40, progreso: 0, completada: false }
-];
+
 
 function formatearSegundos(segundosRestantes) {
     if (segundosRestantes <= 0) return '00:00:00';
@@ -43,14 +37,17 @@ function formatearSegundos(segundosRestantes) {
     return `${pad(hrs)}:${pad(mins)}:${pad(segs)}`;
 }
 
-function MisionDiarias({ onXpActualizado }) {
+function MisionDiarias({ origen, perfilMisiones = [], destacada }) {
     const [diarias, setDiarias] = useState([]);
     const [renuevaEn, setRenuevaEn] = useState(null);
     const [tiempoRestante, setTiempoRestante] = useState(0);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState(null);
     const [reintento, setReintento] = useState(0);
-    const [misionParaModal, setMisionParaModal] = useState(null);
+    const [seleccion, setMisionParaModal] = useState(undefined);
+    const misionParaModal = seleccion === undefined
+        ? diarias.find(m => m.id === origen?.misionId) : seleccion;
+    const avanceModal = perfilMisiones.find(a => a.mision?.id === misionParaModal?.id);
 
     const timerRef = useRef(null);
 
@@ -60,20 +57,15 @@ function MisionDiarias({ onXpActualizado }) {
         try {
             const res = await axiosPrivate.get('/mision/diarias');
             const data = res.data;
-            setDiarias(data.misiones && data.misiones.length > 0 ? data.misiones : DIARIAS_FALLBACK);
+            setDiarias(Array.isArray(data.misiones) ? data.misiones : []);
             const proximaHora = data.renueva_en || calcularProximaMedianocheUTC6();
             setRenuevaEn(proximaHora);
 
             const diffMs = new Date(proximaHora).getTime() - Date.now();
             setTiempoRestante(Math.max(0, Math.floor(diffMs / 1000)));
-        } catch (err) {
-            console.warn('Backend sin /mision/diarias aún, usando fallback para pruebas:', err?.message);
-            // Modo pruebas: mostrar las misiones diarias de prueba con reloj en tiempo real
-            setDiarias(DIARIAS_FALLBACK);
-            const proximaHora = calcularProximaMedianocheUTC6();
-            setRenuevaEn(proximaHora);
-            const diffMs = new Date(proximaHora).getTime() - Date.now();
-            setTiempoRestante(Math.max(0, Math.floor(diffMs / 1000)));
+        } catch {
+            setError('No se pudieron cargar las misiones diarias.');
+            setRenuevaEn(null);
         } finally {
             setCargando(false);
         }
@@ -82,6 +74,12 @@ function MisionDiarias({ onXpActualizado }) {
     useEffect(() => {
         cargarDiarias();
     }, [cargarDiarias, reintento]);
+
+    useEffect(() => {
+        if (destacada && !cargando) {
+            document.querySelector('.md-card[data-destacada]')?.scrollIntoView({ block: 'center' });
+        }
+    }, [destacada, cargando]);
 
     // Reloj regresivo
     useEffect(() => {
@@ -176,7 +174,9 @@ function MisionDiarias({ onXpActualizado }) {
             {/* Cuadrícula de 5 misiones diarias */}
             {!cargando && !error && (
                 <div className="md-grid">
-                    {diarias.map((m) => {
+                    {diarias.map((item) => {
+                        const avance = perfilMisiones.find(a => a.mision?.id === item.id);
+                        const m = { ...item, completada: avance?.completada, progreso: avance?.progreso };
                         const progreso = m.progreso ?? 0;
                         const meta = m.meta ?? 1;
                         const completada = Boolean(m.completada);
@@ -185,7 +185,16 @@ function MisionDiarias({ onXpActualizado }) {
                         return (
                             <article
                                 key={m.id}
+                                data-destacada={destacada === m.codigo || undefined}
                                 className={`md-card ${completada ? 'completada' : ''}`}
+                                tabIndex={0}
+                                role="button"
+                                onKeyDown={e => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        setMisionParaModal(m);
+                                    }
+                                }}
                                 onClick={() => setMisionParaModal(m)}
                                 style={{ cursor: 'pointer' }}
                                 title="Clic para ver detalle, tomar foto o escanear QR"
@@ -197,7 +206,7 @@ function MisionDiarias({ onXpActualizado }) {
                                         </span>
                                         <div>
                                             <h4 className="md-card-titulo">{m.titulo}</h4>
-                                            <p className="md-card-instrucciones">{m.instrucciones}</p>
+                                            <p className="md-card-instrucciones">{m.instrucciones || m.descripcion}</p>
                                         </div>
                                     </div>
                                     <span className="md-xp-badge">+{m.xp} XP</span>
@@ -228,12 +237,9 @@ function MisionDiarias({ onXpActualizado }) {
             {/* Modal de Detalle de Misión Diaria */}
             {misionParaModal && (
                 <MisionModal
-                    mision={misionParaModal}
+                    lugar={misionParaModal.id === origen?.misionId ? origen : null}
+                    mision={{ ...misionParaModal, completada: avanceModal?.completada, progreso: avanceModal?.progreso }}
                     onClose={() => setMisionParaModal(null)}
-                    onMisionCompletada={(misionActualizada) => {
-                        setDiarias(prev => prev.map(d => d.id === misionActualizada.id ? misionActualizada : d));
-                        if (onXpActualizado) onXpActualizado();
-                    }}
                 />
             )}
         </section>

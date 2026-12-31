@@ -1,3 +1,4 @@
+import { reportarEvento, useConsulta } from '../hooks/useEventoMision';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import {
     Search, Clock, ChevronRight,
@@ -798,6 +799,12 @@ function PaginaBuses() {
     // ── Abordaje estimado ──────────────────────────────────
     const abordajeMin = minsRestantes !== null ? Math.max(0, minsRestantes - 10) : null;
     const tieneAmbosServicios = conteoServicios.DIRECTO > 0 && conteoServicios.REGULAR > 0;
+    useConsulta('bus_consultar', !loading && !error && activeRawRoute?.id, tabDia);
+    const abrirMapaRuta = () => {
+        if (!activeRawRoute) return;
+        setRutaMapa(activeRawRoute);
+        reportarEvento('bus_ver_mapa', activeRawRoute.id);
+    };
     const puedeAbrirMapa = Boolean(activeRawRoute?.lugarOrigen?.latitud && activeRawRoute?.lugarDestino?.latitud);
 
     return (
@@ -1013,7 +1020,7 @@ function PaginaBuses() {
                                             <button
                                                 type="button"
                                                 className="transporte-btn-outline bus-action-btn"
-                                                onClick={() => activeRawRoute && setRutaMapa(activeRawRoute)}
+                                                onClick={abrirMapaRuta}
                                             >
                                                 <Map size={15} /> Ver ruta en el mapa
                                             </button>
@@ -1049,7 +1056,7 @@ function PaginaBuses() {
                         destino={activeRouteData.destino}
                         paradaBuscada={paradaBuscada}
                         puedeAbrirMapa={puedeAbrirMapa}
-                        onOpenMap={() => activeRawRoute && setRutaMapa(activeRawRoute)}
+                        onOpenMap={abrirMapaRuta}
                     />
                 )}
 

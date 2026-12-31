@@ -1,7 +1,7 @@
+import { useConsulta } from '../hooks/useEventoMision';
 import { useState, useEffect, useMemo } from 'react';
 import {
-    Clock,
-    Info, Ship, Ticket, Bookmark,
+    Ship, Ticket, Bookmark,
     ExternalLink
 } from 'lucide-react';
 import axios from '../api/axios';
@@ -274,6 +274,7 @@ function PaginaFerry() {
     }, [horarios, activeRoute]);
 
     // ── Próximas salidas (futuras) — A-I3: en MAÑANA todas son "próximas"
+    useConsulta('ferry_ver_horarios', !loading && !error && horariosFiltrados[0]?.id, tabDia);
     const proximasSalidas = useMemo(() => {
         if (tabDia === 'manana') return horariosFiltrados;
         return horariosFiltrados.filter(h => horaEnMinutos(h.horaSalida) - ahora.minutosDesdeMedianoche >= 0);
@@ -281,7 +282,6 @@ function PaginaFerry() {
 
     // Siguiente salida (big card)
     const siguiente = proximasSalidas[0] || null;
-    const proxima2 = proximasSalidas[1] || null;
     const ultima = horariosFiltrados[horariosFiltrados.length - 1] || null;
 
     // Minutos restantes para la siguiente salida
@@ -290,7 +290,7 @@ function PaginaFerry() {
         : null;
     const textoRestante = minsRestantes !== null ? formatearRestante(minsRestantes) : null;
 
-    // ── Estado vivo de la big card ─────────────────────────
+    // ── Estado de la tarjeta principal ───────────────────────
     const estadoBigCard = (() => {
         if (!siguiente) return { badge: 'SIN SALIDAS', badgeClass: 'badge-gray' };
         if (tabDia === 'manana') return { badge: 'MAÑANA', badgeClass: 'badge-green' };
@@ -298,48 +298,40 @@ function PaginaFerry() {
         return { badge: 'EN HORARIO', badgeClass: 'badge-green' };
     })();
 
-    // ── Abordaje estimado ──────────────────────────────────
-    const abordajeMin = minsRestantes !== null ? Math.max(0, minsRestantes - 10) : null;
+    const getNextDeparture = (route) => {
+        const [origen, destino] = route.split(' → ');
+        const lista = horarios
+            .filter(h => h.origen === origen && h.destino === destino)
+            .sort((a, b) => horaEnMinutos(a.horaSalida) - horaEnMinutos(b.horaSalida));
+        if (tabDia === 'manana') return lista[0] || null;
+        return lista.find(h => horaEnMinutos(h.horaSalida) - ahora.minutosDesdeMedianoche >= 0) || null;
+    };
 
     return (
         <div className="app-wrapper immersive-layout transporte-layout">
             <Navbar />
 
             <main className="transporte-main">
-                {/* Botón volver eliminado */}
-
                 {/* Hero Title */}
                 <h1 className="transporte-hero-title">
                     Horarios de <span className="text-orange">Ferry</span>
                 </h1>
 
-                {/* Route Selector y Botón de Precios */}
-                <div className="ferry-top-bar">
+                {/* Selector de ruta */}
+                <div className="ferry-selector-section">
                     <FerryRouteSelector
                         activeRoute={activeRoute}
+                        formatHora={formatHora}
+                        getNextDeparture={getNextDeparture}
                         loading={loading}
                         onRouteChange={setActiveRoute}
                         onToggleSaved={toggleFerrySaved}
                         routes={routesFiltradas}
                         savedRoutes={ferrySaved}
                     />
-
-                    <div className="ferry-actions-container">
-                        <a
-                            href={URL_QUICKPAY_PRECIOS}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="ferry-precios-btn"
-                            title="Consultar lista oficial de tarifas y precios de QuickPay"
-                        >
-                            <Ticket size={16} className="text-orange" />
-                            <span>Ver Tarifas y Precios</span>
-                            <ExternalLink size={13} style={{ opacity: 0.8 }} />
-                        </a>
-                    </div>
                 </div>
 
-                {/* ── Tabs HOY / MAÑANA — A-I3 ── */}
+                {/* ── Tabs HOY / MAÑANA + Precios + Guardadas ── */}
                 {!loading && !error && (
                     <div className="transporte-filtros-row">
                         <TransportDayTabs
@@ -347,6 +339,17 @@ function PaginaFerry() {
                             day={tabDia}
                             onDayChange={setTabDia}
                         />
+                        <a
+                            href={URL_QUICKPAY_PRECIOS}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="ferry-precios-chip"
+                            title="Consultar lista oficial de tarifas y precios de QuickPay"
+                        >
+                            <Ticket size={14} className="text-orange" />
+                            <span>Tarifas</span>
+                            <ExternalLink size={12} style={{ opacity: 0.75 }} />
+                        </a>
                         {ferrySaved.length > 0 && (
                             <button
                                 type="button"
@@ -385,23 +388,6 @@ function PaginaFerry() {
                     </div>
                 )}
 
-                {/* Section Header */}
-                <div className="transporte-section-header">
-                    <div>
-                        <h2>{tabDia === 'manana' ? 'Salidas Mañana' : 'Próximas Salidas'}</h2>
-                        <p>
-                            {loading
-                                ? 'Cargando horarios...'
-                                : `${tabDia === 'manana' ? 'Mismo horario diario' : 'Tiempo real'} • ${activeRoute ? activeRoute.split(' → ')[0] : 'Puerto Puntarenas'}`
-                            }
-                        </p>
-                    </div>
-                    <div className="live-status">
-                        <span className={tabDia === 'manana' ? '' : 'pulse-dot'}></span>
-                        {tabDia === 'manana' ? '📅 MAÑANA' : '🟢 EN VIVO'}
-                    </div>
-                </div>
-
                 {/* ── Estado de carga / error ── */}
                 {loading && <FerrySkeletonGrid />}
 
@@ -419,14 +405,14 @@ function PaginaFerry() {
                     </div>
                 )}
 
-                {/* ── Grid principal — solo cuando hay datos ── */}
+                {/* ── Próximo ferry (estilo limpio igual que Buses) ── */}
                 {!loading && !error && (
-                    <div className="transporte-grid">
-
-                        {/* ── Big Card: SIGUIENTE SALIDA ── */}
-                        <div className="transporte-card big-card">
+                    <div className="bus-summary-section">
+                        <div className="transporte-card big-card bus-next-card">
                             <div className="card-top">
-                                <span className="siguiente-label">SIGUIENTE SALIDA</span>
+                                <span className="siguiente-label">
+                                    {tabDia === 'manana' ? 'PRIMERA SALIDA DE MAÑANA' : 'PRÓXIMO FERRY'}
+                                </span>
                                 <span className={estadoBigCard.badgeClass}>{estadoBigCard.badge}</span>
                             </div>
 
@@ -434,8 +420,8 @@ function PaginaFerry() {
                                 <>
                                     <div className="card-time">{formatHora(siguiente.horaSalida)}</div>
                                     <div className="card-subtitle">
-                                        {siguiente.embarcacionNombre || 'Naviera Tambor'} •{' '}
-                                        {siguiente.embarcacionTipo || 'Ferry Convencional'}
+                                        {siguiente.embarcacionNombre || 'Naviera Tambor'} ·{' '}
+                                        {siguiente.embarcacionTipo || 'Ferry'}
                                     </div>
 
                                     <div className="boarding-info">
@@ -446,26 +432,25 @@ function PaginaFerry() {
                                             </div>
                                         )}
                                         <div className="boarding-text">
-                                            <h4>{siguiente.terminalNombre || siguiente.origen + ' Terminal'}</h4>
+                                            <h4>Sale de: {siguiente.terminalNombre || `Terminal ${siguiente.origen}`}</h4>
                                             <p>
-                                                {abordajeMin !== null && abordajeMin > 0
-                                                    ? `Abordaje inicia en ${abordajeMin} minutos`
-                                                    : minsRestantes <= 10
+                                                {tabDia === 'manana'
+                                                    ? `Destino: ${siguiente.destino}`
+                                                    : minsRestantes !== null && minsRestantes <= 10
                                                         ? '⚓ Abordaje en curso'
                                                         : textoRestante
-                                                            ? `Sale ${textoRestante}`
-                                                            : 'Sin información'}
+                                                            ? `Destino: ${siguiente.destino} · ${textoRestante}`
+                                                            : `Destino: ${siguiente.destino}`}
                                             </p>
                                         </div>
                                     </div>
 
-                                    {/* Acciones directas para la siguiente salida */}
                                     <div className="big-card-actions">
                                         {siguiente.enlaceReserva && (
                                             <ReservationLink
                                                 className="transporte-btn-outline transporte-reserve-link"
                                                 href={siguiente.enlaceReserva}
-                                                label={esRutaPaqueraPuntarenas(siguiente.origen, siguiente.destino) ? "Reservar en QuickPay" : "Reservar espacio"}
+                                                label={esRutaPaqueraPuntarenas(siguiente.origen, siguiente.destino) ? 'Reservar en QuickPay' : 'Reservar espacio'}
                                             />
                                         )}
                                         <a
@@ -480,10 +465,10 @@ function PaginaFerry() {
                                 </>
                             ) : (
                                 <div className="transporte-no-salidas">
-                                    <p>No hay más salidas hoy para esta ruta.</p>
+                                    <p>No hay más salidas para esta ruta {tabDia === 'manana' ? 'mañana' : 'hoy'}.</p>
                                     {ultima && (
                                         <p className="transporte-ultima-hint">
-                                            Última salida fue a las {formatHora(ultima.horaSalida)}
+                                            Última salida del día: {formatHora(ultima.horaSalida)}
                                         </p>
                                     )}
                                 </div>
@@ -491,73 +476,6 @@ function PaginaFerry() {
 
                             <Ship className="watermark-ship" size={200} />
                         </div>
-
-                        {/* ── Right Card: 2ª SALIDA ── */}
-                        {proxima2 && (
-                            <div className="transporte-card right-card">
-                                <div className="card-top flex-between">
-                                    <Clock size={20} className="text-orange" />
-                                    <span className="time-small">
-                                        {formatHora(proxima2.horaSalida)}
-                                    </span>
-                                </div>
-
-                                <h3 className="card-title mt-auto">{proxima2.embarcacionNombre || 'Naviera Tambor'}</h3>
-                                <p className="card-subtitle mb-4">{proxima2.embarcacionTipo || 'Ferry Convencional'}</p>
-                                <div className="progress-bar-container">
-                                    <div
-                                        className="progress-bar-fill"
-                                        style={{
-                                            width: `${Math.min(100, Math.max(5, 100 - (minutosHasta(proxima2.horaSalida) / 60) * 20))}%`,
-                                            backgroundColor: '#E8621A'
-                                        }}
-                                    />
-                                </div>
-                                {proxima2.enlaceReserva ? (
-                                    <ReservationLink
-                                        className="transporte-btn-outline transporte-reserve-link"
-                                        href={proxima2.enlaceReserva}
-                                    />
-                                ) : (
-                                    <button className="transporte-btn-outline">Reservar Espacio</button>
-                                )}
-                            </div>
-                        )}
-
-                        {/* ── Bottom Left Card: ÚLTIMA / NOCTURNA ── */}
-                        <div className="transporte-card bottom-left-card">
-                            <div className="card-top flex-between">
-                                <span className="time-small">
-                                    {ultima ? formatHora(ultima.horaSalida) : '--:--'}
-                                </span>
-                                {ultima?.esNocturno
-                                    ? <span className="badge-gray">NOCTURNO</span>
-                                    : ultima
-                                        ? <span className="badge-gray">ÚLTIMA</span>
-                                        : null
-                                }
-                            </div>
-                            <h3 className="card-title mt-auto">
-                                {ultima?.embarcacionNombre || 'Naviera Tambor'}
-                            </h3>
-                            <p className="card-subtitle">
-                                {ultima ? 'Última salida del día' : 'Sin datos disponibles'}
-                            </p>
-                            <Clock className="watermark-moon" size={150} />
-                        </div>
-
-                        {/* ── Info Card: Recomendación estática ── */}
-                        <div className="transporte-card info-card">
-                            <Info size={28} className="text-orange info-icon" />
-                            <div>
-                                <h4>Recomendación para Viajeros</h4>
-                                <p>
-                                    Se recomienda llegar al menos 45 minutos antes de la salida si viaja con vehículo.
-                                    Los tiquetes digitales deben presentarse en el control de acceso.
-                                </p>
-                            </div>
-                        </div>
-
                     </div>
                 )}
 

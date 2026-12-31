@@ -1,4 +1,6 @@
+import { reportarEvento } from '../hooks/useEventoMision';
 import { accionGuia } from '../api/guia';
+import { iniciarUbicacionAutomatica } from '../api/ubicacion';
 import { useEffect, useState, useRef, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import L from 'leaflet';
@@ -68,6 +70,7 @@ function MapaView() {
     const [showLocationModal, setShowLocationModal] = useState(false);
     // Ref para poder llamar startWatching desde el JSX del modal (fuera del useEffect).
     const startWatchingRef = useRef(null);
+    const centrarAlUbicar = useRef(false);
     const [favorites, setFavorites] = useState(() => {
         try {
             const saved = localStorage.getItem('favoritos');
@@ -190,18 +193,26 @@ function MapaView() {
 
         let watchId;
         let isWatching = false;
+        let activo = true;
+        let permisoConsultado;
 
         const startWatching = (highAccuracy = true) => {
-            if (isWatching) return;
+            if (!activo || isWatching || !navigator.geolocation) return;
             isWatching = true;
             watchId = navigator.geolocation.watchPosition(
                 async (pos) => {
+                    if (!activo) return;
                     // El browser concedió el permiso → guardarlo para visitas futuras.
                     localStorage.setItem(LOCATION_CONSENT_KEY, 'accepted');
                     setError(null);
 
                     const lat = pos.coords.latitude;
                     const lng = pos.coords.longitude;
+                    if (centrarAlUbicar.current) {
+                        centrarAlUbicar.current = false;
+                        map.setView([lat, lng], 17);
+                        reportarEvento('mapa_recentrar');
+                    }
 
                     userMarkerLayer.current.clearLayers();
                     const userMarker = L.marker([lat, lng], { icon: createUserIcon() });
@@ -231,13 +242,17 @@ function MapaView() {
                     }
                 },
                 (err) => {
+                    if (!activo) return;
                     if (highAccuracy) {
                         // Alta precisión falló → reintentar con baja precisión
                         console.warn("Alta precisión falló, usando baja precisión:", err.message);
-                        if (watchId) navigator.geolocation.clearWatch(watchId);
+                        if (watchId != null) navigator.geolocation.clearWatch(watchId);
                         isWatching = false;
                         startWatching(false);
                     } else {
+                        if (watchId != null) navigator.geolocation.clearWatch(watchId);
+                        centrarAlUbicar.current = false;
+                        isWatching = false;
                         // El usuario denegó el permiso en el browser → guardar y mostrar aviso.
                         console.warn("No se pudo obtener la ubicación:", err);
                         localStorage.setItem(LOCATION_CONSENT_KEY, 'denied');
@@ -255,59 +270,35 @@ function MapaView() {
 
         if (!navigator.geolocation) return;
 
-        // ── Flujo de un solo diálogo ────────────────────────────────────────────
-        // Consultamos el estado real del permiso del browser.
-        // En estado 'granted'/'denied' no se muestra ningún diálogo.
-        // En estado 'prompt' se llama watchPosition directamente → el browser muestra
-        // SU diálogo nativo UNA SOLA VEZ. Guardamos el resultado en localStorage
-        // para que visitas futuras no generen ningún diálogo.
+        // En la primera visita, la ubicación se pide solo al tocar el botón de ubicación.
         const consent = localStorage.getItem(LOCATION_CONSENT_KEY);
-
         if (navigator.permissions) {
             navigator.permissions.query({ name: 'geolocation' }).then(result => {
-                if (result.state === 'granted') {
-                    // Browser ya autorizó → no hay ningún diálogo.
-                    startWatching();
-                } else if (result.state === 'denied') {
-                    // Browser bloqueó → informar sin diálogo.
-                    setError("Permiso de ubicación denegado. Actívalo en los ajustes de tu navegador.");
-                } else {
-                    // Estado 'prompt': el browser preguntará cuando llamemos watchPosition.
-                    // Si el usuario ya rechazó en nuestro sistema, no volvemos a preguntar.
-                    if (consent === 'denied') {
-                        queueMicrotask(() => {
-                            setError("Desactivaste el acceso a tu ubicación. Usa el botón 📍 para reactivarlo.");
-                        });
-                    } else {
-                        // Primera vez O consent='accepted' → llamar watchPosition.
-                        // El browser mostrará su diálogo nativo una sola vez.
-                        startWatching();
-                    }
-                }
+                if (!activo) return;
+                permisoConsultado = result;
+                if (iniciarUbicacionAutomatica(result.state, consent)) startWatching();
 
-                // Escuchar cambios en tiempo real (ajustes del navegador)
                 result.onchange = () => {
-                    if (result.state === 'granted') { startWatching(); setError(null); }
-                    else if (result.state === 'denied') {
+                    if (result.state === 'granted') {
+                        startWatching();
+                        setError(null);
+                    } else if (result.state === 'denied') {
                         localStorage.setItem(LOCATION_CONSENT_KEY, 'denied');
-                        setError("Permiso de ubicación denegado. Actívalo en los ajustes de tu navegador.");
+                        setError("Permiso de ubicación denegado. Activalo en los ajustes de tu navegador.");
                     }
                 };
+            }).catch(() => {
+                if (iniciarUbicacionAutomatica(undefined, consent)) startWatching();
             });
-        } else {
-            // Fallback: sin Permissions API → llamar watchPosition directamente.
-            // El browser hará lo suyo. Solo respetamos el 'denied' previo de nuestro localStorage.
-            if (consent === 'denied') {
-                queueMicrotask(() => {
-                    setError("Desactivaste el acceso a tu ubicación. Usa el botón 📍 para reactivarlo.");
-                });
-            } else {
-                startWatching();
-            }
+        } else if (iniciarUbicacionAutomatica(undefined, consent)) {
+            startWatching();
         }
 
         return () => {
-            if (watchId) navigator.geolocation.clearWatch(watchId);
+            activo = false;
+            if (watchId != null) navigator.geolocation.clearWatch(watchId);
+            if (permisoConsultado) permisoConsultado.onchange = null;
+            startWatchingRef.current = null;
         };
     }, [map]);
 
@@ -355,6 +346,18 @@ function MapaView() {
         });
     }, [map, filteredPlaces]);
 
+    const destinoAplicado = useRef(null);
+    useEffect(() => {
+        if (!map || !location.state?.lugarId || destinoAplicado.current === location.key) return;
+        const lugar = allPlaces.find(p => p.id === location.state.lugarId);
+        if (!lugar) return;
+        destinoAplicado.current = location.key;
+        map.setView([lugar.latitud, lugar.longitud], 16);
+        if (location.state.objetivo !== 'qr_escanear') {
+            queueMicrotask(() => setSelectedPlace(lugar));
+        }
+    }, [map, location, allPlaces]);
+
     const handlePlaceClick = (p) => {
         if (map) map.flyTo([p.latitud, p.longitud], 16);
         setPreviewPlace(null);
@@ -362,6 +365,7 @@ function MapaView() {
     };
 
     const handleClearFilters = () => {
+        setPreviewPlace(null);
         setActiveChip("");
         setShowFavorites(false);
         setSearchQuery("");
@@ -369,6 +373,7 @@ function MapaView() {
     };
 
     const handleSearchChange = (value) => {
+        setPreviewPlace(null);
         setSearchQuery(value);
         setResultadosVisibles(20);
     };
@@ -376,18 +381,25 @@ function MapaView() {
     const handleSuggestionClick = (suggestion) => handleSearchChange(suggestion);
 
     const handleCategoryToggle = (categoryId) => {
-        if (activeChip !== categoryId) accionGuia('mapa_filtro_categoria', categoryId);
+        setPreviewPlace(null);
+        if (activeChip !== categoryId) {
+            accionGuia('mapa_filtro_categoria', categoryId);
+            reportarEvento('mapa_filtro_categoria', categoryId);
+        }
         setActiveChip(activeChip === categoryId ? "" : categoryId);
         setResultadosVisibles(20);
     };
 
     const handleFavoritesToggle = () => {
+        setPreviewPlace(null);
+        if (!showFavorites) reportarEvento('favoritos_filtrar');
         setShowFavorites(!showFavorites);
         setResultadosVisibles(20);
     };
 
     const toggleFavorite = (placeId, e) => {
         e.stopPropagation();
+        if (!favorites.includes(placeId)) reportarEvento('favorito_agregar', placeId);
         setFavorites(prev =>
             prev.includes(placeId)
                 ? prev.filter(id => id !== placeId)
@@ -421,11 +433,23 @@ function MapaView() {
                 onSearchChange={handleSearchChange}
                 onSuggestionClick={handleSuggestionClick}
                 onToggleFavorite={toggleFavorite}
+                onCerrarVistaPrevia={() => setPreviewPlace(null)}
                 resultadosVisibles={resultadosVisibles}
                 searchQuery={searchQuery}
                 selectedPlace={selectedPlace}
                 showFavorites={showFavorites}
                 suggestions={suggestions}
+                vistaPrevia={previewPlace && !selectedPlace && (
+                    <MiniCard
+                        place={previewPlace}
+                        favorito={favorites.includes(previewPlace.id)}
+                        onVerMas={() => {
+                            setSelectedPlace(previewPlace);
+                            setPreviewPlace(null);
+                        }}
+                        onClose={() => setPreviewPlace(null)}
+                    />
+                )}
             />
 
             {/* [MODIFICACIÓN] Botón de centrar mapa (ahora flotante abajo a la derecha) */}
@@ -435,7 +459,14 @@ function MapaView() {
                     if (localStorage.getItem(LOCATION_CONSENT_KEY) === 'denied') {
                         setShowLocationModal(true);
                     } else {
-                        map?.setView([CENTER.lat, CENTER.lng], 14);
+                        const punto = userMarkerLayer.current.getLayers()[0]?.getLatLng();
+                        if (!punto && navigator.geolocation && startWatchingRef.current) {
+                            centrarAlUbicar.current = true;
+                            startWatchingRef.current();
+                            return;
+                        }
+                        if (map) reportarEvento('mapa_recentrar');
+                        map?.setView(punto ?? [CENTER.lat, CENTER.lng], punto ? 17 : 14);
                     }
                 }}
                 aria-label="Centrar mapa o reactivar ubicación"
@@ -444,20 +475,13 @@ function MapaView() {
                 📍
             </button>
 
-            {/* MiniCard: preview flotante al tocar un pin */}
-            <MiniCard
-                place={previewPlace}
-                onVerMas={() => {
-                    setSelectedPlace(previewPlace);
-                    setPreviewPlace(null);
-                }}
-                onClose={() => setPreviewPlace(null)}
-            />
-
             {/* Panel lateral de detalles del lugar */}
             <PlaceModal
                 key={selectedPlace?.id}
                 place={selectedPlace}
+                favorito={favorites.includes(selectedPlace?.id)}
+                onFavorito={toggleFavorite}
+                objetivo={location.state?.objetivo}
                 onClose={() => setSelectedPlace(null)}
             />
 
@@ -473,6 +497,7 @@ function MapaView() {
                         setShowLocationModal(false);
                         setError(null);
                         if (startWatchingRef.current) {
+                            centrarAlUbicar.current = true;
                             startWatchingRef.current(accuracy === 'precisa');
                         }
                     }}

@@ -1,3 +1,4 @@
+import ProgresoXP from './ProgresoXP';
 import { useState } from 'react';
 import { Check, Lock, Pencil, X } from 'lucide-react';
 import MonedaFaro from './MonedaFaro';
@@ -31,7 +32,8 @@ function ProfileSidebar({
     showAvatarSelector,
     sitiosVisitados,
     xpMaximo,
-    xpPorcentaje,
+    premio,
+    alTerminar,
 }) {
     const [monedaAbierta, setMonedaAbierta] = useState(false);
     const [rangoDetalle, setRangoDetalle] = useState(null);
@@ -234,15 +236,8 @@ function ProfileSidebar({
                     </button>
                 </div>
 
-                <div className="xp-container">
-                    <div className="xp-header">
-                        <span className="xp-title">Progreso de Nivel</span>
-                        <span className="xp-numbers">{experiencia} / {xpMaximo} XP</span>
-                    </div>
-                    <div className="xp-barra">
-                        <div className="xp-relleno" style={{ width: `${xpPorcentaje}%` }} />
-                    </div>
-                </div>
+                <ProgresoXP key={premio?.codigo ?? premio?.misionId ?? 'saldo'} experiencia={experiencia} tramo={xpMaximo}
+                    premio={premio} alTerminar={alTerminar} />
             </div>
 
             <div className="badges-card">
@@ -268,7 +263,8 @@ function ProfileSidebar({
                                 key={rango.id}
                                 type="button"
                                 className={`rango-showcase-card ${desbloqueado ? 'unlocked' : 'locked'}${esActual ? ' current' : ''}`}
-                                onClick={() => setRangoDetalle(rango)}
+                                disabled={!desbloqueado}
+                                onClick={() => desbloqueado && setRangoDetalle(rango)}
                                 aria-label={`${nombreCorto} — ${rango.puntosRequeridos} XP`}
                             >
                                 {esActual && <span className="rango-current-pill">ACTUAL</span>}
@@ -278,7 +274,7 @@ function ProfileSidebar({
                                     </span>
                                 )}
                                 <div className="rango-medal-wrap">
-                                    {rango.urlIcono ? (
+                                    {!desbloqueado ? <Lock size={36} /> : rango.urlIcono ? (
                                         <img src={rango.urlIcono} alt={rango.nombre} />
                                     ) : (
                                         <ObtenerLogoRango animal={rango.animal || rango.nombre} size={52} />
@@ -355,7 +351,7 @@ function ProfileSidebar({
                 </div>
             )}
 
-            {rangoDetalle && (() => {
+            {rangoDetalle && experiencia >= rangoDetalle.puntosRequeridos && (() => {
                 const desbloqueado = experiencia >= rangoDetalle.puntosRequeridos;
                 const faltan = Math.max(0, rangoDetalle.puntosRequeridos - experiencia);
                 const pct = rangoDetalle.puntosRequeridos > 0
@@ -368,12 +364,15 @@ function ProfileSidebar({
                                 <X size={18} />
                             </button>
                             <div className={`perfil-collectible-stage rango${desbloqueado ? ' unlocked' : ' locked'}`}>
+                                <MonedaFaro interactiva nombre={rangoDetalle.nombre}>
                                 {rangoDetalle.urlIcono ? (
                                     <img src={rangoDetalle.urlIcono} alt={rangoDetalle.nombre} className="perfil-collectible-img" />
                                 ) : (
                                     <ObtenerLogoRango animal={rangoDetalle.animal || rangoDetalle.nombre} size={130} />
                                 )}
+                                </MonedaFaro>
                             </div>
+                            <p className="faro-ayuda">Tocá o deslizá para girar</p>
                             <span className="perfil-collectible-tag">
                                 {desbloqueado ? 'RANGO DESBLOQUEADO' : `META · ${rangoDetalle.puntosRequeridos} XP`}
                             </span>

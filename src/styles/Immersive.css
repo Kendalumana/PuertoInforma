@@ -167,6 +167,27 @@
   pointer-events: auto;
 }
 
+.mapa-bienvenida {
+  flex-shrink: 0;
+  padding: .875rem 1rem;
+  background: var(--superficie);
+  color: var(--blanco);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  box-shadow: var(--sombra);
+}
+.mapa-bienvenida h2 {
+  margin: 0 0 .25rem;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+.mapa-bienvenida p {
+  margin: 0;
+  color: var(--blanco-suave);
+  font-size: .875rem;
+  line-height: 1.4;
+}
+
 .immersive-search-wrapper {
   z-index: 2;
   flex-shrink: 0;
@@ -663,14 +684,10 @@
   border-left: 1px solid rgba(255,255,255,0.05);
 }
 
-/* En desktop: drag handle oculto, zona arrastrable es un div normal */
+/* En escritorio se oculta la barra de arrastre */
 .modal-drag-handle {
   display: none;
 }
-.modal-draggable-zone {
-  display: contents; /* Se comporta como si no existiera en desktop */
-}
-
 @keyframes slideInRight {
   to { transform: translateX(0); }
 }
@@ -679,55 +696,6 @@
   100% { opacity: 1; transform: scale(1); }
 }
 
-/* ── VISOR FULLSCREEN DE IMAGEN ── */
-.fullscreen-img-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: rgba(0, 0, 0, 0.95);
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: fadeInFs 0.25s ease;
-}
-@keyframes fadeInFs {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.fullscreen-img {
-  max-width: 95vw;
-  max-height: 90vh;
-  object-fit: contain;
-  border-radius: 8px;
-  box-shadow: 0 0 60px rgba(0, 0, 0, 0.6);
-}
-.fullscreen-close-btn {
-  position: absolute;
-  top: 1.5rem;
-  left: 1.5rem;
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 50%;
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  cursor: pointer;
-  transition: all 0.2s;
-  z-index: 10;
-}
-.fullscreen-close-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
-  transform: scale(1.1);
-}
-
-/* ── GALERÍA DE FOTOS ── */
 .aesthetic-modal-left {
   position: relative;
   width: 100%;
@@ -736,83 +704,83 @@
   /* overflow removed to allow pop-out effect */
 }
 
-.gallery-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-auto-rows: minmax(100px, auto);
-  gap: 4px;
-  width: 100%;
-  min-height: 240px;
-  max-height: 400px;
-}
-
-.gallery-main {
-  grid-column: 1 / -1;
-  grid-row: 1 / 3;
-}
-
-.gallery-thumb {
-  grid-column: span 1;
-  grid-row: 3;
-}
-
-.gallery-main, .gallery-thumb {
+.galeria-vacia { height: 84px; }
+.galeria-lugar {
   position: relative;
+  height: clamp(220px, 32dvh, 340px);
   overflow: hidden;
+  background: #151515;
+}
+.galeria-pista {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.galeria-pista::-webkit-scrollbar { display: none; }
+.galeria-lugar button {
+  border: 0;
+  padding: 0;
   cursor: pointer;
-  transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.3s ease, z-index 0.3s ease;
-  z-index: 1;
+  color: white;
 }
-
-.gallery-main:hover, .gallery-thumb:hover {
-  transform: scale(1.02);
-  z-index: 10;
-  box-shadow: 0 10px 20px rgba(0,0,0,0.5);
-  border-radius: 4px;
+.galeria-pista > button {
+  flex: 0 0 100%;
+  min-width: 0;
+  height: 100%;
+  scroll-snap-align: start;
+  background: transparent;
+  cursor: zoom-in;
+  outline-offset: -4px;
 }
-
-.gallery-main img, .gallery-thumb img {
+.galeria-pista img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
+  user-select: none;
 }
-
-.gallery-tap-hint {
+.galeria-lugar > button, .galeria-contador {
   position: absolute;
-  bottom: 8px;
-  left: 8px;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 0.65rem;
+  display: grid;
+  place-items: center;
+  color: white;
+  background: rgb(0 0 0 / 60%);
+  border-radius: 24px;
+}
+.galeria-lugar > button {
+  width: 44px;
+  height: 44px;
+  top: calc(50% - 22px);
+}
+.galeria-anterior, .galeria-cerrar { left: 10px; }
+.galeria-siguiente { right: 10px; }
+.galeria-contador {
+  right: 14px;
+  top: 16px;
+  font-size: 13px;
   font-weight: 600;
-  padding: 0.25rem 0.5rem;
-  border-radius: 6px;
+  padding: 5px 11px;
   pointer-events: none;
-  letter-spacing: 0.02em;
-  z-index: 2;
 }
-
-.gallery-thumb {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.gallery-thumb.placeholder {
-  background: rgba(45, 45, 45, 0.8);
-  font-size: 1.2rem;
-  opacity: 0.4;
-}
-
-.aesthetic-no-img {
+.galeria-visor {
   width: 100%;
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: rgba(255, 255, 255, 0.4);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: none;
+  margin: 0;
 }
+.galeria-visor .galeria-lugar { height: 100%; background: black; }
+.galeria-visor img { object-fit: contain; }
+.galeria-visor .galeria-pista button { cursor: zoom-out; }
+.galeria-visor .galeria-cerrar, .galeria-visor .galeria-contador {
+  top: calc(16px + env(safe-area-inset-top, 0px));
+}
+
 .aesthetic-back-btn {
   position: absolute;
   top: 1.5rem;
@@ -1009,16 +977,9 @@
     to { transform: translateY(0); }
   }
 
-  /* ── Zona arrastrable (handle + galería) ── */
-  .modal-draggable-zone {
-    touch-action: none;  /* CLAVE: evita que el navegador intercepte el swipe */
-    -webkit-user-select: none;
-    user-select: none;
-    flex-shrink: 0;
-  }
-
-  /* Barra de arrastre interactiva (drag handle) */
+  /* Arrastre vertical desde la barra */
   .modal-drag-handle {
+    touch-action: none;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -1055,30 +1016,12 @@
     flex-shrink: 0;
   }
 
-  .gallery-grid {
-    height: 200px;
-    display: flex;
-    gap: 4px;
+  .aesthetic-modal-left > .galeria-lugar {
+    height: clamp(165px, 28dvh, 260px);
     margin: 0 0.75rem;
     border-radius: 12px;
   }
 
-  .gallery-main img {
-    border-radius: 0;
-  }
-
-  .gallery-thumb {
-    width: 100%;
-  }
-  .gallery-thumb.placeholder {
-    font-size: 1rem;
-  }
-
-  .gallery-tap-hint {
-    font-size: 0.6rem;
-    bottom: 6px;
-    left: 6px;
-  }
 
   .aesthetic-back-btn {
     top: 0.75rem;

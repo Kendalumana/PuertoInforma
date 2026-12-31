@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { Camera, CheckCircle2, ChevronRight, MapPin, QrCode, Target } from 'lucide-react';
 import MisionModal from './MisionModal';
 
@@ -13,9 +13,9 @@ function obtenerXp(mision) {
     return Number(mision.xp ?? mision.xpRecompensa ?? mision.xp_recompensa ?? 10);
 }
 
-function MissionList({ rangos = [], misiones = [], perfilMisiones = [], tabActiva = 'todas', niveles = null, nivelActual = 1 }) {
+function MissionList({ origen, confirmada, destacada, rangos = [], misiones = [], perfilMisiones = [], tabActiva = 'todas', niveles = null, nivelActual = 1 }) {
     const [nivelSeleccionado, setNivelSeleccionado] = useState('todos');
-    const [misionParaModal, setMisionParaModal] = useState(null);
+    const [seleccion, setMisionParaModal] = useState(undefined);
 
     // Normalizar lista de misiones — ESCONDER completamente las misiones bloqueadas por rango
     const listaCompleta = useMemo(() => {
@@ -30,6 +30,7 @@ function MissionList({ rangos = [], misiones = [], perfilMisiones = [], tabActiv
                         ...m,
                         xp: obtenerXp(m),
                         nivelGrupo: g.nivel,
+                        completada: Boolean(m.completada || (confirmada && (m.codigo || m.id) === confirmada)),
                         bloqueada: false
                     });
                 });
@@ -47,7 +48,7 @@ function MissionList({ rangos = [], misiones = [], perfilMisiones = [], tabActiv
             })
             .map(m => {
                 const perfilM = (perfilMisiones || []).find(item => item.mision?.id === m.id);
-                const completada = m.completada ?? perfilM?.completada ?? false;
+                const completada = Boolean(m.completada || perfilM?.completada || (confirmada && (m.codigo || m.id) === confirmada));
                 const progreso = m.progreso ?? perfilM?.progreso ?? perfilM?.contadorVisitas ?? 0;
                 const meta = m.meta ?? perfilM?.meta ?? 1;
                 const xp = obtenerXp(m);
@@ -61,16 +62,21 @@ function MissionList({ rangos = [], misiones = [], perfilMisiones = [], tabActiv
                     instrucciones: m.instrucciones || m.descripcion || 'Completa esta misión para ganar recompensas.'
                 };
             });
-    }, [misiones, perfilMisiones, niveles, nivelActual]);
+    }, [misiones, perfilMisiones, niveles, nivelActual, confirmada]);
+
+    const misionParaModal = seleccion === undefined
+        ? listaCompleta.find(m => m.id === origen?.misionId)
+        : seleccion;
 
     // Filtrar por tab (todas / pendientes) y por nivel
     const misionesFiltradas = useMemo(() => {
         return listaCompleta.filter(m => {
-            const matchPendiente = tabActiva === 'pendientes' ? !m.completada : true;
+            const matchEstado = tabActiva === 'todas' ||
+                (tabActiva === 'completadas' ? m.completada : !m.completada);
             const matchNivel = nivelSeleccionado === 'todos'
                 ? true
                 : (m.nivel_requerido || m.nivelGrupo) === Number(nivelSeleccionado);
-            return matchPendiente && matchNivel;
+            return matchEstado && matchNivel;
         });
     }, [listaCompleta, tabActiva, nivelSeleccionado]);
 
@@ -133,6 +139,7 @@ function MissionList({ rangos = [], misiones = [], perfilMisiones = [], tabActiv
                             {grupo.map((mision, index) => (
                                 <MissionCard
                                     key={mision.id ?? mision.codigo ?? index}
+                                    destacar={Boolean(destacada && destacada === (mision.codigo || mision.id) && tabActiva === 'completadas')}
                                     mision={mision}
                                     onSelect={setMisionParaModal}
                                 />
@@ -145,8 +152,8 @@ function MissionList({ rangos = [], misiones = [], perfilMisiones = [], tabActiv
             {/* Modal de Detalle de Misión (con Foto y QR) */}
             {misionParaModal && (
                 <MisionModal
-                    soloConsulta={Boolean(misionParaModal.codigo)}
                     mision={misionParaModal}
+                    lugar={misionParaModal.id === origen?.misionId ? origen : null}
                     onClose={() => setMisionParaModal(null)}
                 />
             )}
@@ -154,7 +161,14 @@ function MissionList({ rangos = [], misiones = [], perfilMisiones = [], tabActiv
     );
 }
 
-function MissionCard({ mision, onSelect }) {
+function MissionCard({ mision, onSelect, destacar }) {
+    const tarjeta = useRef(null);
+    useEffect(() => {
+        if (!destacar) return;
+        const reducir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        tarjeta.current.focus({ preventScroll: true });
+        tarjeta.current.scrollIntoView({ block: 'center', behavior: reducir ? 'instant' : 'smooth' });
+    }, [destacar]);
     const completada = Boolean(mision.completada);
     const meta = mision.meta || 1;
     const progreso = mision.progreso ?? 0;
@@ -204,6 +218,8 @@ function MissionCard({ mision, onSelect }) {
         <button
             type="button"
             className={`mission-min-card${completada ? ' is-done' : ''}`}
+            ref={tarjeta}
+            data-destacada={destacar || undefined}
             onClick={() => onSelect(mision)}
         >
             <span className={`mission-min-icon${completada ? ' is-done' : ''}`} aria-hidden="true">

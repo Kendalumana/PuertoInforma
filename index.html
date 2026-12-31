@@ -2,13 +2,19 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      try {
+        if (localStorage.getItem('meaple:tema') === 'claro') document.documentElement.dataset.tema = 'claro';
+      } catch { /* El tema predeterminado funciona sin almacenamiento. */ }
+    </script>
+    <style>html{background:#19191d}html[data-tema="claro"]{background:#f6f5f3;color-scheme:light}</style>
     <link rel="icon" type="image/png" href="/icon-192.png" />
     <meta name="theme-color" content="#E8621A" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <title>Meaple - Tu Directorio Local</title>
     <meta name="description" content="Directorio y plataforma informativa local de Puntarenas, Costa Rica con mapas interactivos, comercios, horarios de ferry y buses." />
     <meta property="og:title" content="Meaple - Tu Directorio Local" />

@@ -1,0 +1,227 @@
+:root {
+  --superficie: #232328;
+  --borde: #ffffff24;
+  --sombra: 0 8px 25px #0002;
+}
+.navbar-header .header-right { gap: .4rem; }
+.navbar-header .nav-cuenta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--blanco-suave);
+  background: none;
+  text-decoration: none;
+  font-size: .9rem;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+}
+.navbar-header .nav-cuenta:hover { color: var(--naranja-texto); }
+.navbar-header .dropdown-menu { width: min(14rem, calc(100vw - 2rem)); }
+.navbar-header .dropdown-item svg { color: var(--naranja-texto); }
+@media (max-width: 1150px) {
+  .navbar-header .nav-cuenta span { display: none; }
+  .navbar-header .navbar-links { gap: 1rem; margin-left: 1rem; }
+}
+@media (max-width: 400px) {
+  .navbar-header .nav-back-map-btn span { display: none; }
+  .navbar-header .header-right { gap: 0; }
+}
+:root[data-tema="claro"] {
+  color-scheme: light;
+  --negro: #f6f5f3;
+  --gris-oscuro: #fff;
+  --gris-medio: #e1dfdc;
+  --blanco: #21232c;
+  --blanco-suave: #515665;
+  --blanco-dim: #676b75;
+  --naranja: #bd490d;
+  --naranja-texto: #a43b06;
+  --naranja-hover: #923304;
+  --superficie: #fff;
+  --borde: #dfdeda;
+  --sombra: 0 6px 22px #2b1b100c, 0 2px 4px #2b1b1008;
+  --suave: #f1efec;
+  --seleccion: #ffebdc;
+}
+
+/* Superficies claras. Se conservan las imágenes, mapas y sus colores. */
+[data-tema="claro"] :is(.profile-page,.comunidad-page,.immersive-layout,.wave-screen-loader,.uber-search-sticky) {
+  background: var(--negro);
+  color: var(--blanco);
+}
+[data-tema="claro"] :is(.navbar-header,.navbar-header .dropdown-menu,.floating-bottom-dock,
+  .immersive-search-wrapper,.immersive-suggestions,.immersive-results-panel,.immersive-side-panel,
+  .immersive-recenter-btn,.aesthetic-modal,.aesthetic-actions,.modal-content,.location-modal-content,
+  .profile-card,.badges-card,.avatar-selector,.perfil-historial-card,.perfil-collectible-modal,.mission-min-card,
+  .noticias-header-page,.noticias-search-wrapper,.noticia-card,.noticias-hero-card,
+  .com-panel,.com-post-card,.com-state-box,.com-modal,.transporte-card,.busmap-modal,
+  .uber-search-pill,.uber-recents-card,.uber-search-dropdown,.stop-combobox-panel,.bus-table-wrapper,
+  .login-card,.login-btn-google,.mision-modal-box,.guia-inicial,.aviso-mision) {
+  background: var(--superficie);
+  border-color: var(--borde);
+  color: var(--blanco);
+  box-shadow: var(--sombra);
+}
+[data-tema="claro"] :is(.navbar-header .profile-btn,.profile-name-edit-btn,.profile-name-cancel,
+  .perfil-collectible-close,.btn-back,.metric-card,.pulse-item,.aesthetic-btn-secondary,
+  .stat-box,.rango-showcase-card,.perfil-sitio-chip,.mission-min-tag,.filter-btn:not(.active),
+  .com-chip,.com-comments-section,.com-comment-item,.com-secondary-btn,.com-quick-link,.com-mod-item,
+  .com-modal-form textarea,.com-modal-form select,.com-modal-form input,.com-comment-form input,
+  .login-input,.profile-name-form input,.bus-schedule-table thead th,.busmap-stops-bar,.servicio-filter-group,
+  .transporte-saved-item,.stop-combobox-trigger,.bus-route-pill-code,.uber-recent-icon) {
+  color: var(--blanco);
+  border-color: var(--borde);
+  background: var(--suave);
+}
+[data-tema="claro"] :is(.immersive-chip:not(.active),.noticias-cat-btn:not(.active),.transporte-chip:not(.active),
+  .transporte-dia-tab:not(.active),.bus-route-pill:not(.active),.bus-dest-card:not(.active),
+  .bus-save-chip,.ferry-route-bookmark,.ferry-precios-btn,.immersive-suggestions .suggestion-item) {
+  color: var(--blanco);
+  background: #fffffff5;
+  border-color: var(--borde);
+  box-shadow: var(--sombra);
+}
+[data-tema="claro"] :is(.floating-dock-item.active,.navbar-header .profile-btn[aria-expanded="true"],
+ .immersive-suggestions .suggestion-item:hover,.com-chip.active,.rango-showcase-card.unlocked,
+ .mission-min-card:hover,.mission-min-card:focus-visible,.transporte-horario-row.proximo,.bus-dest-card.active,
+ .bus-route-pill.active,.servicio-filter-btn.active,.uber-recent-row:hover,.bus-save-chip.saved) {
+  background: var(--seleccion);
+  color: var(--naranja-texto);
+  border-color: #e9ac8b;
+}
+[data-tema="claro"] :is(.nav-link,.immersive-search-input,.side-panel-title,.metric-value,.pulse-info h4,
+ .aesthetic-title,.info-item,.profile-name,.stat-value.light,.xp-title,.rango-card-name,.rango-stat-name,
+ .perfil-collectible-title,.perfil-collectible-balance,.avatar-selector-titulo,.perfil-historial-nombre,
+ .perfil-sitio-nombre,.mission-min-title,.noticias-page-titulo,.noticias-search-input,.nhc-titulo,.nc-titulo,
+ .com-post-text,.com-comment-body p,.com-mod-meta strong,.com-mod-text,.com-modal-form label,.login-titulo,
+ .login-label,.login-separador span,.uber-search-input,.uber-recent-title,.bus-td-time,.bus-td-arrival,
+ .transporte-row-nombre,.busmap-title,.busmap-point-name,.stop-combobox-label,.stop-combobox-option,
+ .servicio-filter-btn,.ferry-route-select,.aviso-abrir span,.guia-inicial h2) { color: var(--blanco); }
+[data-tema="claro"] :is(.floating-dock-item,.search-icon,.minicard-pts,.side-panel-quote,.metric-label,
+ .pulse-info p,.aesthetic-description,.stat-label,.stat-tap-hint,.badges-next-hint,.rango-card-animal,
+ .rango-showcase-card.locked .rango-card-animal,.perfil-collectible-desc,.avatar-upload-hint,.main-title p,
+ .perfil-historial-fecha,.mission-group-heading span,.mission-empty,.mission-min-desc,.mission-min-count,
+ .mission-min-chevron,.noticias-header-sub,.noticias-search-icon,.nhc-desc,.nhc-fecha,.nc-fecha,.nc-desc,
+ .noticias-empty,.com-panel-desc,.com-panel-subtitle,.com-author-sub,.com-action-btn,.com-icon-btn,
+ .com-muted,.com-comment-head span,.com-mod-meta span,.login-subtitulo,.login-registro,.input-icon,
+ .input-icon-right-btn,.login-back-link,.login-espera,.transporte-section-header p,.badge-gray,.time-small,
+ .card-subtitle,.boarding-text p,.info-card p,.transporte-ultima-hint,.transporte-row-salido,.transporte-stop-label,
+ .stop-combobox-count,.bus-dest-meta,.bus-tip-inline,.uber-search-icon,.uber-recent-sub,.uber-recent-arrow,
+ .uber-search-empty,.bus-td-muted,.bus-td-service,.bus-td-operator,.uber-doubletap-hint,.busmap-footer,
+ .busmap-stops-bar,.guia-inicial p,.aviso-mision button,.faro-ayuda) { color: var(--blanco-suave); }
+[data-tema="claro"] :is(input,textarea)::placeholder { color: var(--blanco-dim); }
+[data-tema="claro"] :is(.logo-brand,.nav-back-map-btn,.nav-link[aria-current="page"],.profile-account-role,
+ .profile-name-prompt,.badges-next-hint span,.badges-next-hint strong,.rango-card-xp,.perfil-collectible-tag,
+ .com-rank-pill,.com-active-filter,.com-back-link,.com-action-btn.liked,.login-forgot-link,.ferry-precios-chip,
+ .transporte-row-link,.guia-inicial header,.aviso-abrir small,.aviso-abrir svg) { color: var(--naranja-texto); }
+[data-tema="claro"] :is(.filter-btn.active,.minicard-btn,.transporte-dia-tab.active,.transporte-chip.active,
+ .noticias-cat-btn.active,.btn-subir-foto,.avatar-upload-btn,.login-btn,.guia-accion,.com-comment-form button) {
+  background: var(--naranja);
+  color: #fff;
+}
+[data-tema="claro"] .login-page { background: radial-gradient(circle,#ffeadb,var(--negro)); }
+[data-tema="claro"] :is(.mission-min-bar,.xp-barra,.rango-mini-bar,.guia-progreso i:not(.lista,.actual)) { background: #e3e2e0; }
+[data-tema="claro"] .mission-group--facil { --mission-color: #087453; }
+[data-tema="claro"] .mission-group--media { --mission-color: #185da4; }
+[data-tema="claro"] .mission-group--dificil { --mission-color: #a14600; }
+[data-tema="claro"] .mission-group--experta { --mission-color: #7c3aad; }
+[data-tema="claro"] .mission-min-card.is-done { opacity: 1; background: #effaf5; }
+[data-tema="claro"] :is(.mission-min-done-label,.mission-min-icon.is-done,.aviso-abrir strong,.guia-inicial strong,.login-success,.badge-green) { color: #076e50; }
+[data-tema="claro"] .xp-premiada::before { background: #fff1d7; }
+[data-tema="claro"] .xp-premiada .xp-numbers { color: #8c4600; }
+[data-tema="claro"] .guia-inicial header button { color: var(--blanco-suave); }
+[data-tema="claro"] .mision-modal-box :is(h3,p,strong,span) { color: var(--blanco) !important; }
+[data-tema="claro"] .mision-modal-box .mision-close-btn { color: var(--blanco) !important; }
+[data-tema="claro"] .floating-dock-item.active { color: var(--naranja-texto); }
+[data-tema="claro"] :is(.star-number,.modal-details p,.tab-btn,.results-ver-mas,.location-warning,
+  .login-info-banner,.bus-approx-badge,.busmap-approx-note,.aesthetic-description,.rating-text) { color: var(--blanco-suave); }
+[data-tema="claro"] :is(.allow-btn,.maps-btn,.filter-btn.active) { color: #fff; }
+[data-tema="claro"] :is(.login-error,.com-error-text,.avatar-error-msg,.profile-name-error) { color: #a12735; }
+[data-tema="claro"] .uber-bus-top.is-open .uber-search-sticky { background: var(--superficie); }
+[data-tema="claro"] :is(.immersive-chip.active,.com-primary-btn,.com-mobile-publish-btn) { color: #261407; }
+[data-tema="claro"] :is(.floating-bottom-dock,.immersive-results-panel,.immersive-search-wrapper,.immersive-chip:not(.active)) {
+  box-shadow: 0 4px 16px #30241723;
+}
+[data-tema="claro"] .floating-dock-item.active { background: var(--seleccion); }
+[data-tema="claro"] .nav-link { opacity: 1; }
+[data-tema="claro"] .login-btn-google { border: 1px solid var(--borde); }
+
+/* Mantener luminosidad constante desde el primer cuadro hasta la carga de las imágenes. */
+html[data-tema="claro"] :is(body,#root,.wave-screen-loader,.immersive-map-bg,#map,.leaflet-container,
+  .aesthetic-modal-left,.galeria-vacia,.aesthetic-modal-left > .galeria-lugar,.com-post-media,
+  .lazy-image-container,.skeleton-card,.skeleton-mission-card,.md-skeleton-card,.md-card,.com-photo-preview) {
+  background: var(--negro);
+  border-color: var(--borde);
+  box-shadow: var(--sombra);
+}
+html[data-tema="claro"] :is(.wave-brand-text,.md-title,.md-card-titulo,.md-card-instrucciones,.md-countdown-pill) {
+  color: var(--blanco);
+}
+html[data-tema="claro"] :is(.skeleton,.skeleton-avatar,.skeleton-line,.skeleton-stat-box,.skeleton-bar,
+  .skeleton-mission-img,.skeleton-noticia,.nc-sk-line,.sk-line,.sk-time,.sk-box,.sk-bar,
+  .buses-chip-skeleton,.sk-boarding,.transporte-chip-skeleton,.md-skeleton-line,.com-skeleton-card,.lazy-image-container:not(:has(.loaded))) {
+  background: linear-gradient(105deg,#eae6e1 25%,#fff5ea 45%,#fffdf9 50%,#fff5ea 55%,#eae6e1 75%) !important;
+  background-size: 240% 100% !important;
+}
+[data-tema="claro"] .wave-screen-loader::before { opacity: .15; }
+[data-tema="claro"] .aviso-abrir strong { color: #12664a; }
+[data-tema="claro"] .aviso-abrir :is(span,small) { color: var(--blanco); }
+.md-card[data-destacada] { outline: 2px solid #e8621a; }
+
+/* Los elementos de carga conservan su espacio y respetan el tema. */
+.lazy-image-container[data-carga-imagen="cargando"] {
+  background: var(--gris-medio);
+}
+.lazy-image-container[data-carga-imagen="error"] {
+  background: var(--gris-oscuro);
+}
+.lazy-image { transition: opacity .18s ease-out; }
+.lazy-image-error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--blanco-dim);
+}
+[data-tema="claro"] .lazy-image-container[data-carga-imagen="error"] {
+  background: var(--suave) !important;
+}
+.wave-screen-loader {
+  min-height: 100svh;
+}
+.wave-screen-loader > * {
+  animation: carga-aparece .18s .16s both;
+}
+@keyframes carga-aparece {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lazy-image { transition: none; }
+  .wave-screen-loader > * { animation: none; }
+}
+
+/* Etiquetas legibles y un estado activo fácil de reconocer. */
+.floating-dock-item {
+  min-height: 44px;
+  font-size: clamp(.58rem, 2.65vw, .65rem);
+  color: var(--blanco-suave);
+}
+.floating-dock-item.active {
+  color: var(--naranja-texto);
+  background: rgba(232, 98, 26, .15);
+}
+.floating-dock-item:focus-visible {
+  outline: 2px solid var(--naranja-texto);
+  outline-offset: -2px;
+}
+[data-tema="claro"] .floating-dock-item:hover {
+  color: var(--blanco);
+}
+@media (prefers-reduced-motion: reduce) {
+  .floating-dock-item, .floating-bottom-dock { transition: none; }
+}

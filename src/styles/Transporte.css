@@ -2397,3 +2397,97 @@
     text-align: center;
     animation: slideInDown 0.2s ease;
 }
+
+/* ── Selector y controles limpios de Ferry (2x2) ── */
+.ferry-selector-section {
+    margin-bottom: 1.1rem;
+}
+
+.ferry-routes-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+}
+
+.ferry-route-card {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+    padding: 0.65rem 0.7rem;
+    min-width: 0;
+}
+
+.ferry-route-select {
+    flex: 1;
+    min-width: 0;
+    background: none;
+    border: none;
+    padding: 0;
+    color: inherit;
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.ferry-route-select .bus-dest-title {
+    font-size: 0.82rem;
+    line-height: 1.25;
+}
+
+.ferry-route-select .bus-dest-title span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ferry-route-bookmark {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.55);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.ferry-route-bookmark.saved {
+    background: rgba(232, 98, 26, 0.22);
+    border-color: rgba(232, 98, 26, 0.55);
+    color: #ffb88c;
+}
+
+.ferry-routes-empty {
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 0.86rem;
+    padding: 0.6rem 0;
+}
+
+.ferry-precios-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    background: rgba(232, 98, 26, 0.12);
+    border: 1px solid rgba(232, 98, 26, 0.42);
+    color: #fff;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+    .ferry-routes-grid {
+        grid-template-columns: 1fr;
+    }
+}

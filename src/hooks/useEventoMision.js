@@ -1,44 +1,50 @@
-import { useCallback, useRef } from 'react';
+import { useEffect } from 'react';
 import { axiosPrivate } from '../api/axios';
+import { encolarActividad, publicarResultadoMision } from '../api/saldoMisiones.js';
 
-/**
- * Hook que reporta eventos de misión silenciosamente al backend.
- * - Llama a POST /mision/evento con el token del usuario.
- * - Si falla: solo console.warn, NUNCA lanza error al usuario ni bloquea la UI.
- * - Debounce de 300ms por combinación evento+referencia igual.
- * - Fire-and-forget: no hay await en el caller.
- *
- * Uso:
- *   const { reportarEvento } = useEventoMision();
- *   reportarEvento('lugar_ver_detalle', String(lugar.id));
- *   reportarEvento('favorito_agregar');
- */
-export function useEventoMision() {
-  // key: "evento:referencia", value: timestamp de último disparo
-  const ultimosEventos = useRef(new Map());
+const recientes = new Map();
+let apiPendiente = 0;
 
-  const reportarEvento = useCallback((evento, referencia = null) => {
-    if (!evento) return;
+function nuevoIntento() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 15) | 64;
+    bytes[8] = (bytes[8] & 63) | 128;
+    return Array.from(bytes, (b,i) => ([4,6,8,10].includes(i) ? '-' : '') + b.toString(16).padStart(2,'0')).join('');
+}
 
-    // Debounce: ignorar si el mismo evento+referencia se disparó hace menos de 300ms
-    const key = `${evento}:${referencia ?? ''}`;
+export function reportarEvento(evento, referencia = null, intento = null) {
+    const id = localStorage.getItem('usuarioId');
+    const vigente = () => id && id === localStorage.getItem('usuarioId') && localStorage.getItem('token');
+    if (!vigente()) return;
+    const clave = [id, evento, referencia].join(':');
     const ahora = Date.now();
-    if ((ultimosEventos.current.get(key) ?? 0) > ahora - 300) return;
-    ultimosEventos.current.set(key, ahora);
-
-    // Fire-and-forget: nunca await desde el caller
-    axiosPrivate
-      .post('/mision/evento', {
-        evento,
-        ...(referencia !== null && { referencia: String(referencia) }),
-      })
-      .catch((err) => {
-        // Rate limit (429) es esperado; otros errores: log silencioso
-        if (err?.response?.status !== 429) {
-          console.warn(`[Misiones] Evento "${evento}" no reportado (${err?.response?.status ?? 'red'})`);
+    if (!intento && ahora - (recientes.get(clave) ?? 0) < 500) return;
+    recientes.set(clave, ahora);
+    const body = { evento, referencia, intento: intento || nuevoIntento() };
+    const avisar = (tipo, detail) => window.dispatchEvent(new CustomEvent('meaple:' + tipo, { detail }));
+    return encolarActividad(async () => {
+        if (!vigente()) return;
+        try {
+            const { data } = await axiosPrivate.post('/mision/evento', body, { timeout: 12000 });
+            if (!vigente()) return;
+            if (!Array.isArray(data.premios)) throw new Error('Respuesta inválida');
+            publicarResultadoMision(id, data, data.premios.map(premio => ({ ...premio, evento })), avisar);
+        } catch (error) {
+            if (error.response?.status === 404) {
+                if (Date.now() < apiPendiente && !intento) return;
+                apiPendiente = Date.now() + 60000;
+            }
+            if (vigente()) avisar('reintentar', { ...body, id, fallo: true });
         }
-      });
-  }, []);
+    });
+}
 
-  return { reportarEvento };
+// Solo se cuenta una consulta cuando se llegó a presentar contenido.
+export function useConsulta(evento, referencia, dia) {
+    useEffect(() => {
+        if (!referencia) return;
+        const timer = setTimeout(() => reportarEvento(evento, referencia), 350);
+        return () => clearTimeout(timer);
+    }, [evento, referencia, dia]);
 }

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { precargarEnReposo, precargarRuta } from '../api/cargaRutas';
 import { NavLink, useLocation } from 'react-router-dom';
 import { Bus, Home, Newspaper, Ship, UserRound, Users } from 'lucide-react';
 
-const RUTAS_CON_DOCK = ['/', '/buses', '/ferry', '/noticias', '/comunidad', '/perfil'];
+const RUTAS_CON_DOCK = ['/', '/buses', '/ferry', '/noticias', '/comunidad', '/perfil', '/opciones'];
 
 const ITEMS = [
     { to: '/', label: 'Inicio', Icon: Home },
@@ -18,6 +19,11 @@ function FloatingNav() {
     const [tecladoActivo, setTecladoActivo] = useState(false);
     const [ocultoScroll, setOcultoScroll] = useState(false);
     const ultimoScroll = useRef(0);
+
+    useEffect(() => {
+        if (!RUTAS_CON_DOCK.includes(pathname) && !pathname.startsWith('/comunidad/')) return;
+        return precargarEnReposo(pathname);
+    }, [pathname]);
 
     useEffect(() => {
         ultimoScroll.current = window.scrollY || 0;
@@ -83,12 +89,15 @@ function FloatingNav() {
                     <NavLink
                         key={item.to}
                         to={item.to}
+                        onPointerEnter={() => precargarRuta(item.to)}
+                        onPointerDown={() => precargarRuta(item.to)}
+                        onFocus={() => precargarRuta(item.to)}
                         end={item.to === '/'}
                         className={({ isActive }) =>
                             `floating-dock-item${isActive ? ' active' : ''}`
                         }
                     >
-                        <Icono size={15} strokeWidth={2.1} />
+                        <Icono size={18} strokeWidth={2.1} />
                         <span>{item.label}</span>
                     </NavLink>
                 );

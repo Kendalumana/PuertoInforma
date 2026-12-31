@@ -300,6 +300,10 @@
 }
 
 .com-post-media {
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  flex-shrink: 0;
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -307,10 +311,10 @@
 }
 
 .com-post-media img {
-  width: 100%;
-  height: 100%;
-  max-height: 420px;
-  object-fit: cover;
+  position: absolute;
+  inset: 0;
+  /* Conservar la foto completa incluso cuando difiere de la proporción reservada. */
+  object-fit: contain !important;
   display: block;
 }
 
@@ -692,4 +696,44 @@
   max-height: 200px;
   object-fit: cover;
   display: block;
+}
+
+.com-modal-backdrop.com-editor {
+  bottom: auto;
+  box-sizing: border-box;
+  height: 100dvh;
+  padding: max(8px, env(safe-area-inset-top)) 12px max(8px, env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+}
+.com-editor .com-modal {
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 14px;
+}
+.com-editor .com-modal-form {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: auto;
+}
+.com-editor .com-modal-form > * { flex-shrink: 0; }
+.com-editor .com-modal-form textarea {
+  box-sizing: border-box;
+  font-size: 16px;
+  line-height: 1.45;
+  resize: none;
+  height: clamp(70px, 24dvh, 144px);
+  overflow-y: auto;
+  field-sizing: fixed;
+}
+.com-editor .com-modal-form select { max-width: 100%; font-size: 16px; }
+.com-editor .com-modal-head { flex-shrink: 0; }
+.com-editor .com-modal-form:has(textarea:focus) > label:first-child {
+  position: sticky;
+  top: 0;
+  background: var(--superficie);
+  z-index: 1;
 }
