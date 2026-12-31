@@ -47,7 +47,7 @@ function MapSearchPanel({
             {!hasFilters && !exploring && !selectedPlace && !vistaPrevia && (
                 <section className="mapa-bienvenida" aria-labelledby="mapa-bienvenida-titulo">
                     <h2 id="mapa-bienvenida-titulo">Explorá Puntarenas</h2>
-                    <p>Descubrí lugares, consultá buses y ferry, y ganá XP mientras explorás.</p>
+                    <p>Conocé su cultura, encontrá cómo moverte y ganá XP mientras descubrís tu comunidad.</p>
                 </section>
             )}
             <form className="immersive-search-wrapper" role="search" onSubmit={explore}

@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Compass, UserRound, MapPin, CheckCircle2 } from 'lucide-react';
-import { claveGuia, accionGuia, siguientePaso } from '../api/guia';
+import { claveGuia, accionGuia, siguientePaso, iniciales, rutaPasoGuia } from '../api/guia';
 import '../styles/GuiaInicial.css';
 
 const pasos = {
-    bienvenida: { icono: Compass, titulo: 'Explorá Puntarenas con Meaple', texto: 'Descubrí lugares, consultá buses y ferry, y ganá XP al explorar. Empezá con tres misiones rápidas.' },
-    perfil_ver: { icono: UserRound, titulo: 'Primer vistazo', texto: 'Abrí tu perfil para conocer tu rango y tus puntos.', ruta: '/perfil', numero: 1 },
-    perfil_avatar: { icono: UserRound, titulo: 'Mi cara', texto: 'Tocá tu avatar en el perfil y elegí un emoji o subí una foto.', ruta: '/perfil', numero: 2 },
-    mapa_filtro_categoria: { icono: MapPin, titulo: 'Categorías', texto: 'En el mapa, tocá una categoría debajo del buscador para filtrar los lugares.', ruta: '/', numero: 3 },
-    fin: { icono: CheckCircle2, titulo: '¡Completaste las tres misiones!', texto: 'En tu perfil podés ver tus recompensas y elegir otra misión.' },
+    bienvenida: { icono: Compass, titulo: 'Descubrí y viví Puntarenas', texto: 'Conocé su cultura, encontrá cómo moverte y compartí tus experiencias. Empezá ganando XP con tres misiones.' },
+    mapa_filtro_categoria: { icono: MapPin, titulo: 'Descubrí lugares', texto: 'Elegí una categoría del mapa y encontrá un lugar de Puntarenas que te interese conocer.' },
+    perfil_ver: { icono: UserRound, titulo: 'Conocé tu progreso', texto: 'Abrí tu perfil para ver tus primeros XP, tu rango y las misiones pendientes.' },
+    perfil_avatar: { icono: UserRound, titulo: 'Hacé tu perfil único', texto: 'Tocá tu avatar en el perfil y elegí un emoji o subí una foto.' },
+    fin: { icono: CheckCircle2, titulo: '¡Completaste las tres misiones!', texto: 'Seguí explorando lugares, consultá cómo llegar y compartí tus experiencias con la comunidad.' },
 };
+const orden = Object.keys(iniciales);
 
 export default function GuiaInicial() {
     const { pathname } = useLocation();
@@ -24,7 +25,7 @@ function Recorrido({ id, ruta }) {
     const clave = claveGuia(id);
     const [paso, setPaso] = useState(() => {
         const guardado = localStorage.getItem(clave);
-        return pasos[guardado]?.numero ? siguientePaso(id) : guardado;
+        return Object.hasOwn(iniciales, guardado) ? siguientePaso(id) : guardado;
     });
     const [guardando, setGuardando] = useState(false);
     const [error, setError] = useState(null);
@@ -33,13 +34,15 @@ function Recorrido({ id, ruta }) {
     const info = pasos[paso];
     const inicio = paso === 'bienvenida';
     const fin = paso === 'fin';
+    const numero = orden.indexOf(paso) + 1;
+    const destino = numero ? rutaPasoGuia(paso) : null;
 
     useEffect(() => {
         if (inicio) dialogo.current?.showModal();
     }, [inicio]);
 
     useEffect(() => {
-        if (!info?.numero) return;
+        if (!numero) return;
         const escuchar = (tipo, fn) => {
             const handler = ({ detail }) => {
                 if (detail.id === id && detail.evento === paso) fn(detail);
@@ -66,7 +69,7 @@ function Recorrido({ id, ruta }) {
             }),
         ];
         return () => quitar.forEach(fn => fn());
-    }, [clave, id, info, paso]);
+    }, [clave, id, numero, paso]);
 
     if (!info) return null;
     const Icono = info.icono;
@@ -75,8 +78,10 @@ function Recorrido({ id, ruta }) {
         setPaso(valor);
     }
     function empezar() {
-        cambiar(siguientePaso(id));
-        navigate('/perfil', { replace: ruta === '/perfil' });
+        const siguiente = siguientePaso(id);
+        cambiar(siguiente);
+        const siguienteRuta = rutaPasoGuia(siguiente);
+        if (ruta !== siguienteRuta) navigate(siguienteRuta);
     }
     const cerrar = () => cambiar('cerrada');
     const Panel = inicio ? 'dialog' : 'aside';
@@ -84,21 +89,21 @@ function Recorrido({ id, ruta }) {
         <Panel ref={dialogo} className="guia-inicial" aria-labelledby="guia-titulo" onCancel={cerrar}>
             <header>
                 <Icono size={20} aria-hidden="true" />
-                <span>{inicio ? 'Primeros pasos' : fin ? '3 de 3' : `Misión ${info.numero} de 3`}</span>
+                <span>{inicio ? 'Primeros pasos' : fin ? '3 de 3' : `Misión ${numero} de 3`}</span>
                 {xp > 0 && <strong>+{xp} XP</strong>}
                 {!fin && <button type="button" onClick={cerrar}>Omitir guía</button>}
             </header>
             <div className="guia-progreso" aria-hidden="true">
-                {[1, 2, 3].map(n => <i key={n} className={fin || n < info.numero ? 'lista' : n === info.numero ? 'actual' : ''} />)}
+                {orden.map(evento => <i key={evento} className={fin || localStorage.getItem(clave + ':' + evento) ? 'lista' : evento === paso ? 'actual' : ''} />)}
             </div>
             <div aria-live="polite">
                 <h2 id="guia-titulo">{info.titulo}</h2>
                 <p>{error ? 'No pudimos confirmar la misión. Podés reintentar sin repetir la acción.' : guardando ? 'Guardando tu progreso…' : info.texto}</p>
             </div>
-            {inicio && <button className="guia-accion" onClick={empezar}>Empezar misiones</button>}
+            {inicio && <button className="guia-accion" onClick={empezar}>Iniciar mi recorrido</button>}
             {error && <button className="guia-accion" onClick={() => accionGuia(paso, error.categoriaId, id)}>Reintentar</button>}
-            {!error && !guardando && info.ruta && ruta !== info.ruta && (
-                <button className="guia-accion" onClick={() => navigate(info.ruta)}>{info.ruta === '/' ? 'Ir al mapa' : 'Ir a mi perfil'}</button>
+            {!error && !guardando && destino && ruta !== destino && (
+                <button className="guia-accion" onClick={() => navigate(destino)}>{destino === '/' ? 'Explorar el mapa' : 'Ver mi progreso'}</button>
             )}
             {fin && <button className="guia-accion" onClick={cerrar}>Terminar</button>}
         </Panel>

@@ -2,9 +2,9 @@ import { encolarActividad } from './saldoMisiones.js';
 
 export const claveGuia = id => 'meaple:guia:' + id;
 export const iniciales = {
-    perfil_ver: { codigo: 'N1-01', titulo: 'Primer Vistazo' },
-    perfil_avatar: { codigo: 'N1-02', titulo: 'Mi Cara' },
-    mapa_filtro_categoria: { codigo: 'N1-06', titulo: 'Categorías' },
+    mapa_filtro_categoria: { codigo: 'N1-06', titulo: 'Categorías', ruta: '/' },
+    perfil_ver: { codigo: 'N1-01', titulo: 'Primer Vistazo', ruta: '/perfil' },
+    perfil_avatar: { codigo: 'N1-02', titulo: 'Mi Cara', ruta: '/perfil' },
 };
 
 export function activarGuia() {
@@ -15,6 +15,8 @@ export function activarGuia() {
 export function siguientePaso(id) {
     return Object.keys(iniciales).find(evento => !localStorage.getItem(claveGuia(id) + ':' + evento)) ?? 'fin';
 }
+
+export const rutaPasoGuia = paso => iniciales[paso]?.ruta ?? '/perfil';
 
 export function accionGuia(evento, categoriaId, id = localStorage.getItem('usuarioId')) {
     if (id && id === localStorage.getItem('usuarioId') && localStorage.getItem('token') && Object.hasOwn(iniciales, evento)) {

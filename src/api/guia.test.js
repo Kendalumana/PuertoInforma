@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activarGuia, accionGuia, claveGuia, crearRegistro, siguientePaso } from './guia.js';
+import { activarGuia, accionGuia, claveGuia, crearRegistro, siguientePaso, rutaPasoGuia } from './guia.js';
 
 function entorno() {
     const datos = new Map();
@@ -10,6 +10,23 @@ function entorno() {
     globalThis.window = new EventTarget();
     return datos;
 }
+
+test('el recorrido empieza en el mapa y omite misiones completadas', () => {
+    const datos = entorno();
+    assert.equal(siguientePaso('a'), 'mapa_filtro_categoria');
+    assert.equal(rutaPasoGuia(siguientePaso('a')), '/');
+    datos.set(claveGuia('a') + ':mapa_filtro_categoria', '1');
+    assert.equal(siguientePaso('a'), 'perfil_ver');
+    assert.equal(rutaPasoGuia(siguientePaso('a')), '/perfil');
+    datos.set(claveGuia('a') + ':perfil_ver', '1');
+    assert.equal(siguientePaso('a'), 'perfil_avatar');
+    datos.set(claveGuia('a') + ':perfil_avatar', '1');
+    assert.equal(siguientePaso('a'), 'fin');
+
+    datos.set(claveGuia('b') + ':perfil_ver', '1');
+    datos.set(claveGuia('b') + ':perfil_avatar', '1');
+    assert.equal(siguientePaso('b'), 'mapa_filtro_categoria');
+});
 
 test('cuenta acciones sin guía, con otro paso activo y tras omitirla', () => {
     const datos = entorno();
@@ -48,14 +65,14 @@ test('registra una vez, permite reintentar y conserva el orden de los saldos', a
     }, (tipo, { codigo, xp }) => resultados.push([tipo, codigo, xp]));
     const perfil = { evento: 'perfil_ver', id: 'a' };
     await registrar(perfil);
-    assert.equal(siguientePaso('a'), 'perfil_ver');
+    assert.equal(siguientePaso('a'), 'mapa_filtro_categoria');
     await Promise.all([registrar(perfil), registrar(perfil), registrar({ evento: 'mapa_filtro_categoria', categoriaId: 5, id: 'a' })]);
     assert.equal(peticiones, 3);
     assert.deepEqual(resultados.filter(([tipo]) => tipo === 'confirmada'), [
         ['confirmada', 'N1-01', 30], ['confirmada', 'N1-06', 0],
     ]);
     assert.equal(siguientePaso('a'), 'perfil_avatar');
-    assert.equal(siguientePaso('b'), 'perfil_ver');
+    assert.equal(siguientePaso('b'), 'mapa_filtro_categoria');
 });
 
 test('ignora respuestas tardías de otra cuenta', async () => {
