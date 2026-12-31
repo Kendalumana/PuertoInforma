@@ -7,6 +7,28 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+def releaseProps = new Properties()
+def localKeystoreProps = rootProject.file('keystore.properties')
+def homeKeystoreProps = new File(System.getProperty('user.home'), '.meaple-keys/keystore.properties')
+if (localKeystoreProps.exists()) {
+    localKeystoreProps.withInputStream { releaseProps.load(it) }
+} else if (homeKeystoreProps.exists()) {
+    homeKeystoreProps.withInputStream { releaseProps.load(it) }
+}
+
+def releaseStorePath = System.getenv('MEAPLE_KEYSTORE_PATH') ?: releaseProps.getProperty('storeFile')
+def releaseStorePassword = System.getenv('MEAPLE_KEYSTORE_PASSWORD') ?: releaseProps.getProperty('storePassword')
+def releaseKeyAlias = System.getenv('MEAPLE_KEY_ALIAS') ?: releaseProps.getProperty('keyAlias')
+def releaseKeyPassword = System.getenv('MEAPLE_KEY_PASSWORD') ?: releaseProps.getProperty('keyPassword')
+def releaseStoreFile = releaseStorePath ? file(releaseStorePath) : null
+def hasReleaseSigning = (
+    releaseStoreFile != null &&
+    releaseStoreFile.exists() &&
+    releaseStorePassword &&
+    releaseKeyAlias &&
+    releaseKeyPassword
+) as boolean
+
 android {
     namespace = "com.meaple.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -22,8 +44,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile releaseStoreFile
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
