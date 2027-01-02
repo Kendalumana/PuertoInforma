@@ -3,7 +3,8 @@ import { Capacitor } from '@capacitor/core';
 import { Check, Copy, Download, ExternalLink, Lock, ShieldCheck, Smartphone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Navbar from './Navbar';
-import { obtenerInfoApk } from '../utils/apkRelease';
+import BotonDescargaApk from './BotonDescargaApk';
+import { esRutaApkLocal, obtenerInfoApk } from '../utils/apkRelease';
 import '../styles/Descargar.css';
 
 export default function PaginaDescargar() {
@@ -70,27 +71,17 @@ export default function PaginaDescargar() {
                         Explorá Puntarenas desde tu teléfono con mapa interactivo, horarios de buses y ferry, noticias, comunidad y misiones.
                     </p>
 
-                    <div className="descargar-meta-grid">
-                        <div className="descargar-meta-item">
-                            <span>Versión</span>
-                            <strong>{info.version ? `v${info.version}` : 'Pendiente'}{info.versionCode ? ` (código ${info.versionCode})` : ''}</strong>
-                        </div>
-                        <div className="descargar-meta-item">
-                            <span>Archivo</span>
-                            <strong>{info.fileName}</strong>
-                        </div>
-                        <div className="descargar-meta-item">
-                            <span>Tamaño</span>
-                            <strong>{info.sizeLabel || 'Consultar release'}</strong>
-                        </div>
-                        <div className="descargar-meta-item">
-                            <span>Identificador</span>
-                            <strong>{info.packageId}</strong>
-                        </div>
-                    </div>
-
                     <div className="descargar-actions">
-                        {info.descargaDirectaDisponible ? (
+                        {info.descargaDirectaDisponible && esRutaApkLocal(info.downloadUrl) ? (
+                            <a
+                                href={info.downloadUrl}
+                                download={info.fileName}
+                                className="descargar-primary-btn"
+                            >
+                                <Download size={19} aria-hidden="true" />
+                                Descargar APK v{info.version}
+                            </a>
+                        ) : info.descargaDirectaDisponible ? (
                             <a
                                 href={info.downloadUrl}
                                 download={info.fileName}
@@ -113,6 +104,11 @@ export default function PaginaDescargar() {
                                 </a>
                             )
                         )}
+                        {info.fallbackUrl && info.fallbackUrl !== info.downloadUrl && info.descargaDirectaDisponible && (
+                            <a href={info.fallbackUrl} className="descargar-secondary-btn" target="_blank" rel="noopener noreferrer">
+                                <ExternalLink size={17} aria-hidden="true" /> Descarga alternativa en GitHub
+                            </a>
+                        )}
                         {info.releasesUrl && info.descargaDirectaDisponible && (
                             <a
                                 href={info.releasesUrl}
@@ -125,6 +121,25 @@ export default function PaginaDescargar() {
                             </a>
                         )}
                     </div>
+                    <div className="descargar-meta-grid">
+                        <div className="descargar-meta-item">
+                            <span>Versión</span>
+                            <strong>{info.version ? `v${info.version}` : 'Pendiente'}{info.versionCode ? ` (código ${info.versionCode})` : ''}</strong>
+                        </div>
+                        <div className="descargar-meta-item">
+                            <span>Archivo</span>
+                            <strong>{info.fileName}</strong>
+                        </div>
+                        <div className="descargar-meta-item">
+                            <span>Tamaño</span>
+                            <strong>{info.sizeLabel || 'Consultar release'}</strong>
+                        </div>
+                        <div className="descargar-meta-item">
+                            <span>Identificador</span>
+                            <strong>{info.packageId}</strong>
+                        </div>
+                    </div>
+
                 </section>
 
                 <section className="descargar-card" aria-labelledby="descargar-verificacion-titulo">
@@ -160,6 +175,13 @@ export default function PaginaDescargar() {
                         <code>Get-FileHash {info.fileName} -Algorithm SHA256</code> (Windows) o{' '}
                         <code>sha256sum {info.fileName}</code> (Linux/macOS).
                     </p>
+                    {info.descargaDirectaDisponible && esRutaApkLocal(info.downloadUrl) && (
+                        <details className="descargar-verificacion-opcional">
+                            <summary>Descargar con verificación en el navegador</summary>
+                            <p className="descargar-note">Esta opción comprueba la suma SHA-256 antes de ofrecer el archivo para guardar.</p>
+                            <BotonDescargaApk info={info} />
+                        </details>
+                    )}
                 </section>
 
                 <section className="descargar-card" aria-labelledby="descargar-guia-titulo">
@@ -170,7 +192,7 @@ export default function PaginaDescargar() {
                     </div>
                     <ol className="descargar-steps">
                         <li>
-                            <strong>Descargá el APK oficial:</strong> tocá el botón <em>Descargar APK</em> arriba y esperá a que finalice la descarga desde HTTPS.
+                            <strong>Descargá el APK oficial:</strong> tocá <em>Descargar APK</em> y esperá a que termine. Después abrí <code>{info.fileName}</code> desde las descargas del navegador o la app Archivos.
                         </li>
                         <li>
                             <strong>Permití la instalación solo para tu navegador:</strong> al abrir el archivo, Android puede mostrar el aviso{' '}
@@ -181,6 +203,11 @@ export default function PaginaDescargar() {
                             <strong>Confirmá e instalá:</strong> revisá que la app se llame <strong>Meaple</strong> y confirmá la instalación. Podés volver a desactivar el permiso del navegador cuando termine.
                         </li>
                     </ol>
+                    <p className="descargar-note">
+                        Si Android indica «App no instalada» y ya tenés una versión de prueba de Meaple,
+                        podría estar firmada con otro certificado. Respaldá tus datos antes de desinstalarla,
+                        porque la desinstalación puede borrarlos.
+                    </p>
                     <div className="descargar-warning-box" role="note">
                         <strong>Conservá tus protecciones activas:</strong> no desactives Google Play Protect ni las alertas de seguridad del dispositivo. Si preferís no instalar un APK, podés seguir usando Meaple desde el navegador o instalarla como aplicación web (PWA).
                     </div>

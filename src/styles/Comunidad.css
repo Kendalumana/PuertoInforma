@@ -737,3 +737,21 @@
   background: var(--superficie);
   z-index: 1;
 }
+
+.com-mobile-moderation { display: none; }
+@media (max-width: 1023px) {
+  .com-sidebar-left { display: none; }
+  .com-mobile-moderation { display: inline-flex; }
+  .comunidad-page { min-height: 100dvh; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .com-layout { padding: 12px; gap: 12px; }
+  .com-feed { min-width: 0; }
+  .com-mobile-publish-btn, .com-mobile-moderation { min-height: 44px; }
+}
+@media (max-width: 480px) {
+  .com-post-card { padding: 12px; gap: 10px; }
+  .com-feed-header h2 { font-size: 1.2rem; line-height: 1.25; }
+  .com-post-actions { flex-wrap: wrap; gap: 6px; }
+  .com-action-btn, .com-icon-btn { min-height: 44px; }
+  .com-modal { max-height: calc(100dvh - 24px); overflow-y: auto; }
+  .com-modal-form :is(input, textarea, select), .com-comment-form input { font-size: 16px; }
+}

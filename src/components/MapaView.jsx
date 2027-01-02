@@ -443,6 +443,7 @@ function MapaView() {
                     <MiniCard
                         place={previewPlace}
                         favorito={favorites.includes(previewPlace.id)}
+                        onToggleFavorito={event => toggleFavorite(previewPlace.id, event)}
                         onVerMas={() => {
                             setSelectedPlace(previewPlace);
                             setPreviewPlace(null);

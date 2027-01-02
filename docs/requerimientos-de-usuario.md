@@ -24,14 +24,23 @@
 
 | ID | Estado | Historia de usuario y criterio de aceptación |
 |---|---|---|
-| RF-MAP-05 | Corrección pendiente | Como usuario quiero que la tarjeta del lugar sea compacta al preseleccionar o aplicar un filtro. Al elegir una categoría o un resultado, la tarjeta y el corazón de favoritos quedan visibles y accesibles sin tapar los controles del mapa. El corazón refleja y cambia el estado del favorito. La descripción extensa se consulta en la ficha del lugar. Probar en móvil y escritorio con filtros activos. |
+| RF-MAP-05 | Implementado, pendiente prueba con datos reales | Como usuario quiero que la tarjeta del lugar sea compacta al preseleccionar o aplicar un filtro. Al elegir una categoría o un resultado, la tarjeta y el corazón de favoritos quedan visibles y accesibles sin tapar los controles del mapa. El corazón refleja y cambia el estado del favorito. La descripción extensa se consulta en la ficha del lugar. Probar en móvil y escritorio con filtros activos. |
+| RF-MAP-06 | Implementado, pendiente prueba en dispositivo | Como usuario quiero seguir viendo el mapa al elegir una categoría o filtrar favoritos. La lista de resultados permanece contraída y muestra el número de lugares. Puedo abrirla, recorrerla y cerrarla sin perder el filtro. Al cambiar el filtro vuelve a contraerse. |
 
 ### Descarga de Android desde la web
 
 | ID | Estado | Historia de usuario y criterio de aceptación |
 |---|---|---|
-| RF-DIS-01 | Pendiente | Como usuario quiero descargar Meaple desde un botón claro en la web oficial. El botón usa HTTPS y entrega la versión de lanzamiento firmada, con versión visible y suma SHA-256 consultable para verificar el archivo. Las actualizaciones conservan la identidad y la firma de la app. Se informa cualquier permiso de instalación que Android solicite. Probar la descarga y la instalación en un dispositivo Android. |
+| RF-DIS-01 | Implementado, pendiente publicación y prueba en Android | Como usuario quiero descargar Meaple desde un botón claro en la web oficial. El botón usa HTTPS y entrega la versión de lanzamiento firmada, con versión visible y suma SHA-256 consultable para verificar el archivo. Las actualizaciones conservan la identidad y la firma de la app. Se informa cualquier permiso de instalación que Android solicite. Probar la descarga y la instalación en un dispositivo Android. |
 
 La clave privada de firma se custodia fuera del repositorio y del sitio público. Android puede pedir autorización para instalar desde la web. El flujo debe explicar ese aviso y conservar las protecciones del dispositivo.
 
 Referencia para distribución y firma [Android Developers](https://developer.android.com/distribute/marketing-tools/alternative-distribution).
+
+## Diseño móvil
+
+| ID | Estado | Historia de usuario y criterio de aceptación |
+|---|---|---|
+| RF-WEB-01 | Implementado, pendiente publicación | Como visitante desde un teléfono quiero acceder al menú, al mapa, al muro y a la descarga sin desplazamiento horizontal. Los controles principales permanecen visibles y pueden usarse con el dedo. Verificar a 320 y 360 píxeles y en tableta. |
+
+La descarga se sirve desde `/downloads/` en el sitio de Meaple. La compilación web verifica el tamaño y SHA-256 del archivo guardado en `release-assets/`. La versión de GitHub queda disponible como alternativa. La compilación Android excluye ese archivo para evitar incorporarlo a la propia APK. Android puede rechazar una actualización si la instalación anterior usa otra firma. Respaldar los datos antes de desinstalar una versión de prueba.

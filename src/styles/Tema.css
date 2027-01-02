@@ -259,3 +259,34 @@ html[data-tema="claro"] :is(.skeleton,.skeleton-avatar,.skeleton-line,.skeleton-
 @media (prefers-reduced-motion: reduce) {
   .floating-dock-item, .floating-bottom-dock { transition: none; }
 }
+
+.dropdown-mobile-links { display: none; }
+@media (max-width: 1199px) {
+  .navbar-header .navbar-links { display: none; }
+  .navbar-header .dropdown-mobile-links { display: contents; }
+  .floating-bottom-dock { display: flex; }
+}
+@media (max-width: 600px) {
+  .navbar-header {
+    padding: calc(8px + env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left));
+    gap: 6px;
+  }
+  .navbar-header .header-left { min-width: 0; gap: 6px; }
+  .navbar-header .header-right { gap: 2px; }
+  .navbar-header .navbar-logo-text { font-size: clamp(1.15rem, 5.5vw, 1.5rem); }
+  .navbar-header :is(.nav-back-map-btn, .nav-apk-btn, .nav-cuenta, .profile-btn) {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  .navbar-header .nav-back-map-btn { border-radius: 12px; }
+  .navbar-header .nav-cuenta span { display: none; }
+  .floating-bottom-dock {
+    width: min(370px, calc(100% - 16px));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    padding: 4px;
+  }
+  .floating-dock-item { padding-inline: 2px; font-size: clamp(.6rem, 2.7vw, .7rem); }
+}

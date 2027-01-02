@@ -2,6 +2,8 @@ import { env } from 'node:process'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import apkRelease from './src/data/apkRelease.json'
+import { apkDownloadPlugin } from './scripts/vite-apk-download.js'
 
 const isCapacitorBuild = env.CAPACITOR_BUILD === '1'
 
@@ -9,8 +11,12 @@ const isCapacitorBuild = env.CAPACITOR_BUILD === '1'
 export default defineConfig({
   plugins: [
     react(),
+    !isCapacitorBuild && apkDownloadPlugin(apkRelease),
     !isCapacitorBuild && VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        navigateFallbackDenylist: [/^\/downloads\//],
+      },
       includeAssets: ['icon-192.png', 'icon-512.png'],
       manifest: {
         name: 'Meaple - Tu Directorio Local',

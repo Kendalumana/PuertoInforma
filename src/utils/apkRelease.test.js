@@ -1,13 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { esSha256Valido, esUrlDescargaSegura, formatearTamanoApk, obtenerInfoApk } from './apkRelease.js';
+import { esRutaApkLocal, esSha256Valido, esUrlDescargaSegura, formatearTamanoApk, obtenerInfoApk } from './apkRelease.js';
 
 const SHA_VALIDO = 'a'.repeat(64);
+
+test('acepta la ruta local de la APK sin permitir destinos externos o rutas arbitrarias', () => {
+    assert.equal(esRutaApkLocal('/downloads/Meaple-1.13.apk'), true);
+    for (const url of ['//otro.test/Meaple-1.13.apk', '/downloads/../Meaple-1.13.apk', '/index.html', '/downloads/Meaple-1.13.apk?x=1']) {
+        assert.equal(esRutaApkLocal(url), false);
+    }
+    assert.equal(obtenerInfoApk({}, { version: '1.13', downloadUrl: '/downloads/Meaple-1.13.apk', sha256: SHA_VALIDO }).descargaDirectaDisponible, true);
+});
 
 test('acepta únicamente URLs HTTPS válidas para descarga de APK', () => {
     assert.equal(esUrlDescargaSegura('https://github.com/Kendalumana/PuertoInforma/releases/download/v1.13/Meaple-1.13.apk'), true);
     assert.equal(esUrlDescargaSegura('http://example.com/Meaple.apk'), false);
     assert.equal(esUrlDescargaSegura('javascript:alert(1)'), false);
+    assert.equal(esUrlDescargaSegura('https://usuario:clave@example.com/app.apk'), false);
     assert.equal(esUrlDescargaSegura(''), false);
 });
 
@@ -19,7 +28,8 @@ test('valida formato de suma SHA-256 de 64 hexadecimales', () => {
 });
 
 test('formatea tamaño del APK en megabytes', () => {
-    assert.equal(formatearTamanoApk(5242880), '5.0 MB');
+    assert.equal(formatearTamanoApk(1635633), '1.64 MB');
+    assert.equal(formatearTamanoApk(5242880), '5.24 MB');
     assert.equal(formatearTamanoApk(0), null);
     assert.equal(formatearTamanoApk(null), null);
 });
@@ -38,7 +48,7 @@ test('habilita descarga directa solo con versión, HTTPS y SHA-256 válido', () 
 
     const lista = obtenerInfoApk({}, base);
     assert.equal(lista.descargaDirectaDisponible, true);
-    assert.equal(lista.sizeLabel, '4.0 MB');
+    assert.equal(lista.sizeLabel, '4.19 MB');
 
     const sinHash = obtenerInfoApk({}, { ...base, sha256: '' });
     assert.equal(sinHash.descargaDirectaDisponible, false);

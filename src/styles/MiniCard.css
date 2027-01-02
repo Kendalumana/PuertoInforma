@@ -49,6 +49,26 @@
 .minicard-misiones button { display: flex; width: 100%; align-items: center; gap: 7px; padding: 6px 1px; min-height: 44px; }
 .minicard-misiones span { flex: 1; font-size: .82rem; }
 .minicard-misiones b { padding: 4px 8px; border-radius: 15px; font-size: .77rem; background: #ee82201c; color: var(--naranja-texto); }
+.minicard-favorito {
+  position: absolute;
+  top: 44px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  border-radius: 12px;
+  background: var(--suave, rgba(255,255,255,.08)) !important;
+}
+.minicard-favorito.active { color: #ed5362; }
+.minicard-abrir { min-width: 0; min-height: 78px; padding-right: 42px; }
+.minicard-wrapper .minicard-close { width: 44px; height: 44px; }
+@media (max-width: 600px) {
+  .minicard-wrapper { padding: 10px; max-height: min(290px, 48dvh); }
+  .minicard-img { width: 64px; height: 76px; border-radius: 10px; }
+  .minicard-abrir { gap: 8px; }
+}
 @media (max-width: 1023px) {
   .immersive-left-panel:has(.minicard-wrapper) { bottom: calc(142px + env(safe-area-inset-bottom)); }
 }
