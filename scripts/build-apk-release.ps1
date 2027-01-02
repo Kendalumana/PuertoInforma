@@ -150,12 +150,13 @@ try {
         Where-Object { Test-Path $_ } |
         Select-Object -First 1
 
-    if ($apksigner) {
-        Write-Host '3/3 Verificando firma APK con apksigner...' -ForegroundColor Cyan
-        & $apksigner verify --print-certs $namedApk
-        if ($LASTEXITCODE -ne 0) {
-            throw 'La verificacion de firma con apksigner fallo.'
-        }
+    if (-not $apksigner) {
+        throw 'No se encontro apksigner. Instala Android Build Tools antes de publicar la APK.'
+    }
+    Write-Host '3/3 Verificando firma APK con apksigner...' -ForegroundColor Cyan
+    & $apksigner verify --print-certs $namedApk
+    if ($LASTEXITCODE -ne 0) {
+        throw 'La verificacion de firma con apksigner fallo.'
     }
 
     $hash = (Get-FileHash -Path $namedApk -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -165,12 +166,16 @@ try {
 
     $releaseJsonPath = Join-Path $projectRoot 'src\data\apkRelease.json'
     $base = $ReleaseBaseUrl.TrimEnd('/')
+    $publicDir = Join-Path $projectRoot 'release-assets'
+    New-Item -ItemType Directory -Path $publicDir -Force | Out-Null
+    Copy-Item -LiteralPath $namedApk -Destination (Join-Path $publicDir "Meaple-$versionName.apk") -Force
     $metadata = [ordered]@{
         version     = $versionName
         versionCode = $versionCode
         packageId   = $appId
         fileName    = "Meaple-$versionName.apk"
-        downloadUrl = "$base/v$versionName/Meaple-$versionName.apk"
+        downloadUrl = "/downloads/Meaple-$versionName.apk"
+        fallbackUrl = "$base/v$versionName/Meaple-$versionName.apk"
         releasesUrl = 'https://github.com/Kendalumana/PuertoInforma/releases'
         sha256      = $hash
         sizeBytes   = $sizeBytes
