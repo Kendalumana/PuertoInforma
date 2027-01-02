@@ -8,3 +8,7 @@
 !public/
 !public/**
 !nginx.conf
+!scripts/
+!scripts/vite-apk-download.js
+!release-assets/
+!release-assets/*.apk
