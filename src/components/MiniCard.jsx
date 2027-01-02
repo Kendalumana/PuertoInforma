@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, MapPin, Target, X } from 'lucide-react';
+import { ChevronRight, Heart, MapPin, Target, X } from 'lucide-react';
 import axios, { axiosPrivate } from '../api/axios';
 import { misionesLugar } from '../api/misionesLugar';
 import '../styles/MiniCard.css';
 import LazyImage from './LazyImage';
 
-function MiniCard({ place, favorito, onVerMas, onClose }) {
+function MiniCard({ place, favorito, onVerMas, onClose, onToggleFavorito }) {
     const navigate = useNavigate();
     const [datos, setDatos] = useState(null);
     const usuario = localStorage.getItem('usuarioId');
@@ -55,6 +55,11 @@ function MiniCard({ place, favorito, onVerMas, onClose }) {
                     <span className="minicard-link">Ver lugar <ChevronRight size={15} /></span>
                 </span>
             </button>
+            {onToggleFavorito && <button type="button" className={`minicard-favorito${favorito ? ' active' : ''}`}
+                onClick={onToggleFavorito} aria-pressed={Boolean(favorito)}
+                aria-label={favorito ? 'Quitar de favoritos' : 'Agregar a favoritos'}>
+                <Heart size={18} fill={favorito ? 'currentColor' : 'none'} />
+            </button>}
             {misiones.length > 0 && <div className="minicard-misiones" aria-label="Misiones disponibles">
                 {misiones.map(m => (
                     <button key={m.id} onClick={() => navigate('/perfil', { state: {

@@ -1,5 +1,6 @@
 import { reportarEvento } from '../hooks/useEventoMision';
 import { useRef, useState } from 'react';
+import { AlertCircle, ChevronDown, Heart, MapPin, Search, X } from 'lucide-react';
 import LazyImage from './LazyImage';
 import { SkeletonList } from './Skeleton';
 
@@ -30,6 +31,7 @@ function MapSearchPanel({
 }) {
     const [exploring, setExploring] = useState(false);
     const [suggesting, setSuggesting] = useState(false);
+    const [resultsExpanded, setResultsExpanded] = useState(false);
     const results = useRef(null);
     const hasFilters = Boolean(searchQuery || activeChip || showFavorites);
 
@@ -39,7 +41,27 @@ function MapSearchPanel({
         onCerrarVistaPrevia();
         setSuggesting(false);
         setExploring(true);
+        setResultsExpanded(true);
         requestAnimationFrame(() => results.current?.focus({ preventScroll: true }));
+    }
+
+    function toggleCategory(id) {
+        setExploring(false);
+        setResultsExpanded(false);
+        onCategoryToggle(id);
+    }
+
+    function toggleFavorites() {
+        setExploring(false);
+        setResultsExpanded(false);
+        onFavoritesToggle();
+    }
+
+    function clearFilters() {
+        setExploring(false);
+        setSuggesting(false);
+        setResultsExpanded(false);
+        onClearFilters();
     }
 
     return (
@@ -57,7 +79,7 @@ function MapSearchPanel({
                 onKeyDown={event => {
                     if (event.key === 'Escape') setSuggesting(false);
                 }}>
-                <span className="search-icon">🔍</span>
+                <Search className="search-icon" size={19} aria-hidden="true" />
                 <input
                     type="text"
                     aria-label="Buscar lugares"
@@ -68,6 +90,7 @@ function MapSearchPanel({
                     onChange={(event) => {
                         setSuggesting(true);
                         setExploring(false);
+                        setResultsExpanded(false);
                         onSearchChange(event.target.value);
                     }}
                 />
@@ -83,6 +106,8 @@ function MapSearchPanel({
                                 onMouseDown={event => event.preventDefault()}
                                 onClick={() => {
                                     setSuggesting(false);
+                                    setExploring(true);
+                                    setResultsExpanded(true);
                                     reportarEvento('lugar_buscar');
                                     onSuggestionClick(suggestion);
                                     results.current?.focus({ preventScroll: true });
@@ -98,7 +123,7 @@ function MapSearchPanel({
             <div className="immersive-categories">
                 <button
                     className={`immersive-chip ${!activeChip ? 'active' : ''}`}
-                    onClick={() => { setExploring(false); onClearFilters(); }}
+                    onClick={clearFilters}
                 >
                     Todos
                 </button>
@@ -106,7 +131,7 @@ function MapSearchPanel({
                     <button
                         key={category.id}
                         className={`immersive-chip ${activeChip === category.id ? 'active' : ''}`}
-                        onClick={() => onCategoryToggle(category.id)}
+                        onClick={() => toggleCategory(category.id)}
                         style={{ display: 'inline-flex', alignItems: 'center' }}
                     >
                         <span
@@ -125,27 +150,15 @@ function MapSearchPanel({
                 ))}
                 <button
                     className={`immersive-chip ${showFavorites ? 'active' : ''}`}
-                    onClick={onFavoritesToggle}
+                    onClick={toggleFavorites}
                 >
                     Favoritos
                 </button>
             </div>
 
             {error && (
-                <div style={{
-                    background: 'rgba(220, 38, 38, 0.2)',
-                    border: '1px solid rgba(220, 38, 38, 0.5)',
-                    backdropFilter: 'blur(12px)',
-                    color: '#FFF',
-                    padding: '1rem',
-                    borderRadius: '12px',
-                    fontSize: '0.9rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.75rem',
-                    boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)'
-                }}>
-                    <span>⚠️</span>
+                <div className="mapa-error" role="status">
+                    <AlertCircle size={20} aria-hidden="true" />
                     <span>{error}</span>
                     {onRetry && <button type="button" onClick={onRetry}>Reintentar</button>}
                 </div>
@@ -154,19 +167,25 @@ function MapSearchPanel({
             {vistaPrevia}
 
             {(hasFilters || exploring) && !selectedPlace && !vistaPrevia && (
-                <section className="immersive-results-panel" ref={results} tabIndex={-1} aria-label="Lugares encontrados">
+                <section className={`immersive-results-panel${resultsExpanded ? ' is-expanded' : ''}`} ref={results} tabIndex={-1} aria-label="Lugares encontrados">
                     <div className="results-header">
                         <h2 className="results-title">Lugares</h2>
                         <span className="results-count" aria-live="polite">{filteredPlaces.length}</span>
+                        <button type="button" className="results-toggle" aria-expanded={resultsExpanded}
+                            aria-controls="mapa-resultados-lista" onClick={() => setResultsExpanded(prev => !prev)}>
+                            {resultsExpanded ? 'Ocultar' : 'Ver lista'}
+                            <ChevronDown size={16} aria-hidden="true" />
+                        </button>
                         <button type="button" className="close-results" aria-label="Cerrar resultados y limpiar filtros"
-                            onClick={() => { setExploring(false); onClearFilters(); }}>×</button>
+                            onClick={clearFilters}><X size={18} aria-hidden="true" /></button>
                     </div>
-                    {loading && (
+                    <div id="mapa-resultados-lista" className="results-body" hidden={!resultsExpanded}>
+                    {resultsExpanded && loading && (
                         <div className="results-list" style={{ padding: '1rem' }}>
                             <SkeletonList count={5} />
                         </div>
                     )}
-                    {!loading && !onRetry && (
+                    {resultsExpanded && !loading && !onRetry && (
                         <div className="results-list">
                             {filteredPlaces.length > 0 ? (
                                 <>
@@ -185,12 +204,12 @@ function MapSearchPanel({
                                                 aria-label={favorites.includes(place.id) ? `Quitar ${place.nombre} de favoritos` : `Agregar ${place.nombre} a favoritos`}
                                                 aria-pressed={favorites.includes(place.id)}
                                             >
-                                                {favorites.includes(place.id) ? '❤️' : '🤍'}
+                                                <Heart size={19} fill={favorites.includes(place.id) ? 'currentColor' : 'none'} aria-hidden="true" />
                                             </button>
                                             {place.urlImagen ? (
                                                 <LazyImage src={place.urlImagen} alt={place.nombre} className="result-card-img" />
                                             ) : (
-                                                <div className="result-card-img-placeholder">🏖️</div>
+                                                <div className="result-card-img-placeholder"><MapPin size={24} aria-hidden="true" /></div>
                                             )}
                                             <div className="result-card-body">
                                                 <div className="result-card-top">
@@ -215,6 +234,7 @@ function MapSearchPanel({
                             )}
                         </div>
                     )}
+                    </div>
                 </section>
             )}
         </div>

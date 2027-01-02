@@ -18,7 +18,8 @@ function Navbar({ onOpenAbout }) {
     const menu = useRef(null);
     const boton = useRef(null);
     const navigate = useNavigate();
-    const esMapa = useLocation().pathname === '/';
+    const { pathname } = useLocation();
+    const esMapa = pathname === '/';
     const esNativa = Capacitor.isNativePlatform();
     const estaAutenticado = Boolean(localStorage.getItem('token'));
     const cerrar = () => setMenuAbierto(false);
@@ -62,7 +63,7 @@ function Navbar({ onOpenAbout }) {
                 </nav>
             </div>
             <div className="header-right">
-                {!esNativa && (
+                {!esNativa && pathname !== '/descargar' && (
                     <Link className="nav-apk-btn" to="/descargar" aria-label="Descargar app para Android" title="Descargar app para Android">
                         <Download size={17} aria-hidden="true" /><span>App Android</span>
                     </Link>
@@ -81,6 +82,11 @@ function Navbar({ onOpenAbout }) {
                     </button>
                     {menuAbierto && (
                         <nav className="dropdown-menu dropdown-menu-right" aria-label="Más opciones">
+                            <div className="dropdown-mobile-links">
+                                {enlaces.map(([ruta, texto]) => (
+                                    <NavLink key={ruta} to={ruta} className="dropdown-item" onClick={cerrar}>{texto}</NavLink>
+                                ))}
+                            </div>
                             {!esNativa && (
                                 <NavLink to="/descargar" className="dropdown-item" onClick={cerrar}>
                                     <Download size={19} aria-hidden="true" />Descargar app (APK)

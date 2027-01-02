@@ -588,6 +588,10 @@ function PaginaComunidad() {
                                 <Plus size={16} /> Publicar
                             </button>
                         )}
+                        {esModerador && <button type="button" className="com-mobile-moderation com-secondary-btn" onClick={() => {
+                            cargarDenunciasModeracion();
+                            setModalModeracion(true);
+                        }}><ShieldAlert size={16} /> Moderación</button>}
                     </header>
 
                     {cargando && (
